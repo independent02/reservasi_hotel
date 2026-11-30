@@ -49,6 +49,9 @@ class BookingCancellationController
             $lockedReservation->forceFill([
                 'status' => 'cancelled',
                 'payment_status' => 'cancelled',
+                'transaction_status' => $lockedReservation->isMidtrans()
+                    ? 'cancel'
+                    : $lockedReservation->transaction_status,
                 'cancelled_at' => now(),
                 'cancel_reason' => $cancelReason,
                 'refund_percent' => $refund['refund_percent'],

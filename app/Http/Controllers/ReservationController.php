@@ -253,6 +253,7 @@ class ReservationController
                 'total_price' => (float) $room->price_per_night * $nights * $numbers->count(),
                 'status' => 'pending',
                 'payment_status' => 'pending',
+                'payment_gateway' => 'midtrans',
                 'room_numbers' => $numbers->all(),
                 'expires_at' => now()->addHours((int) config('payments.expiry_hours', 24)),
             ]);
@@ -276,6 +277,19 @@ class ReservationController
         $activeTab = $request->validate([
             'tab' => ['sometimes', 'in:active,completed,cancelled'],
         ])['tab'] ?? 'active';
+
+        Reservation::query()
+            ->where('user_id', $request->user()->id)
+            ->where('payment_gateway', 'midtrans')
+            ->where('status', 'pending')
+            ->where('payment_status', 'pending')
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<', now())
+            ->update([
+                'status' => 'expired',
+                'payment_status' => 'cancelled',
+                'transaction_status' => 'expire',
+            ]);
 
         $baseQuery = Reservation::query()
             ->where('user_id', $request->user()->id)
@@ -315,8 +329,13 @@ class ReservationController
                 && $lockedReservation->expires_at?->isPast()
                 && blank($lockedReservation->payment_proof);
 
+            $hasUnresolvedMidtransPayment = $lockedReservation->isMidtrans()
+                && ! $lockedReservation->hasFailedMidtransPayment()
+                && $lockedReservation->payment_status !== 'cancelled';
+
             abort_unless(
-                in_array($lockedReservation->status, ['cancelled', 'expired'], true) || $isExpiredUnpaid,
+                (in_array($lockedReservation->status, ['cancelled', 'expired'], true) || $isExpiredUnpaid)
+                    && ! $hasUnresolvedMidtransPayment,
                 403,
                 'Hanya pesanan dibatalkan atau kedaluwarsa yang dapat dihapus.',
             );
@@ -365,14 +384,21 @@ class ReservationController
         $this->authorizeOwner($request, $reservation);
 
         if ($reservation->status === 'pending'
+            && $reservation->payment_status === 'pending'
             && $reservation->expires_at?->isPast()
             && blank($reservation->payment_proof)) {
-            $reservation->update(['status' => 'expired', 'payment_status' => 'cancelled']);
+            $reservation->update([
+                'status' => 'expired',
+                'payment_status' => 'cancelled',
+                'transaction_status' => $reservation->isMidtrans() ? 'expire' : $reservation->transaction_status,
+            ]);
         }
 
         return view('reservations.show', [
             'reservation' => $reservation->load(['hotel', 'room.hotel']),
             'paymentMethods' => config('payments.methods', []),
+            'snapJsUrl' => config('services.midtrans.snap_js_url'),
+            'clientKey' => config('services.midtrans.client_key'),
             'voucherQrCode' => $reservation->status === 'confirmed' && filled($reservation->voucher_code)
                 ? $qrCode->dataUri($reservation->voucher_code)
                 : null,

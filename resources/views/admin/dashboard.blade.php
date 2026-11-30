@@ -28,6 +28,11 @@
             <small>{{ __('Bukti pembayaran perlu diperiksa') }}</small>
         </article>
         <article>
+            <span>{{ __('Menunggu Midtrans') }}</span>
+            <strong>{{ $pendingMidtrans }}</strong>
+            <small>{{ __('Menampilkan pembayaran Midtrans yang menunggu konfirmasi gateway.') }}</small>
+        </article>
+        <article>
             <span>{{ __('Total reservasi terkonfirmasi') }}</span>
             <strong>{{ $confirmedBookings }}</strong>
             <small>{{ __('Reservasi dengan status terkonfirmasi') }}</small>
@@ -42,7 +47,7 @@
     <section class="admin-dashboard-action" aria-label="{{ __('Aksi verifikasi pembayaran') }}">
         <div>
             <h2>{{ __('Verifikasi pembayaran') }}</h2>
-            <p>{{ __('Buka bukti transfer, periksa jumlah dan tujuan pembayaran, lalu setujui atau batalkan reservasi.') }}</p>
+            <p>{{ __('Buka bukti transfer untuk pesanan manual. Pembayaran Midtrans diverifikasi otomatis oleh gateway.') }}</p>
         </div>
         <a class="button primary" href="{{ route('admin.payment-reviews.index') }}">
             {{ __('Lihat antrean') }}{{ $pendingReviews > 0 ? ' ('.$pendingReviews.')' : '' }}

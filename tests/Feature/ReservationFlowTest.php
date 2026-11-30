@@ -112,7 +112,7 @@ class ReservationFlowTest extends TestCase
             ->assertJsonPath('rooms.29.number', 30);
     }
 
-    public function test_user_can_create_reservation_without_a_payment_gateway(): void
+    public function test_new_reservation_uses_midtrans_snap_checkout(): void
     {
         $room = $this->hotel->rooms()->firstOrFail();
         $dates = $this->stayDates();
@@ -138,29 +138,23 @@ class ReservationFlowTest extends TestCase
         $this->assertSame('11:15', substr($reservation->check_out_time, 0, 5));
         $this->assertSame('pending', $reservation->payment_status);
         $this->assertSame('pending', $reservation->status);
+        $this->assertSame('midtrans', $reservation->payment_gateway);
         $this->assertTrue($reservation->expires_at->isFuture());
         $this->actingAs($this->user)
             ->get(route('reservations.show', $reservation))
             ->assertOk()
             ->assertSee('flow-topbar')
-            ->assertSee('Pilih Metode Pembayaran')
+            ->assertSee('Pembayaran Midtrans')
+            ->assertSee('Bayar dengan Midtrans')
             ->assertSee('15:30')
             ->assertSee('11:15')
-            ->assertSee('Instruksi Pembayaran')
-            ->assertSee('Rekening pengirim')
-            ->assertSee('Nama pemilik rekening pengirim')
-            ->assertSee('name="account_name"', false)
-            ->assertSee('Bank/aplikasi pengirim')
-            ->assertSee('name="bank_name"', false)
-            ->assertSee('data-sender-bank-name', false)
-            ->assertSee('value="Transfer Bank BCA"', false)
-            ->assertSee('readonly', false)
-            ->assertSee('name="manual_verification_consent"', false)
+            ->assertSee('data-snap-checkout', false)
+            ->assertSee('data-token-url="'.route('reservations.payment.token', $reservation).'"', false)
+            ->assertSee('data-snap-pay', false)
             ->assertSee('data-payment-countdown', false)
-            ->assertSee('payment-upload-dropzone', false)
-            ->assertSee('Transfer Bank BCA')
-            ->assertSee('1234567890')
-            ->assertSee('Unggah Bukti Pembayaran');
+            ->assertSee('app.sandbox.midtrans.com/snap/snap.js')
+            ->assertDontSee('payment-upload-form', false)
+            ->assertDontSee('Unggah Bukti Pembayaran');
     }
 
     public function test_rusunawa_reservation_rejects_more_than_eight_guests_per_room(): void
@@ -327,7 +321,7 @@ class ReservationFlowTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.payment-reviews.index'))
             ->assertOk()
-            ->assertSee('Rekening pengirim')
+            ->assertSee('Referensi pembayaran')
             ->assertSee('Ayu Putri · Transfer Bank BCA');
         $this->get(route('admin.payment-reviews.proof', $reservation))->assertOk();
         $this->patch(route('admin.payment-reviews.review', $reservation), ['decision' => 'approve'])

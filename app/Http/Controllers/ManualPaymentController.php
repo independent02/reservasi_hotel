@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Reservation;
+use App\Services\ReservationConfirmationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -18,6 +18,12 @@ class ManualPaymentController
     public function uploadProof(Request $request, Reservation $reservation): \Illuminate\Http\RedirectResponse
     {
         $this->authorizeOwner($request, $reservation);
+
+        if ($reservation->isMidtrans()) {
+            throw ValidationException::withMessages([
+                'payment_proof' => __('Metode pembayaran Midtrans dikonfirmasi otomatis dan tidak memerlukan bukti transfer.'),
+            ]);
+        }
 
         $methods = array_filter(
             config('payments.methods', []),
@@ -94,7 +100,7 @@ class ManualPaymentController
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:120'],
-            'status' => ['nullable', 'in:all,waiting,confirmed,cancelled'],
+            'status' => ['nullable', 'in:all,waiting,pending,confirmed,cancelled'],
         ]);
         $search = trim($filters['q'] ?? '');
         $status = $filters['status'] ?? 'all';
@@ -118,6 +124,9 @@ class ManualPaymentController
 
         match ($status) {
             'waiting' => $query->where('payment_status', 'waiting_confirmation'),
+            'pending' => $query->where('payment_gateway', 'midtrans')
+                ->where('payment_status', 'pending')
+                ->where('status', 'pending'),
             'confirmed' => $query->where(function (Builder $builder): void {
                 $builder->where('status', 'confirmed')->orWhere('payment_status', 'paid');
             }),
@@ -154,6 +163,11 @@ class ManualPaymentController
     {
         return view('admin.dashboard', [
             'pendingReviews' => Reservation::query()->where('payment_status', 'waiting_confirmation')->count(),
+            'pendingMidtrans' => Reservation::query()
+                ->where('payment_gateway', 'midtrans')
+                ->where('status', 'pending')
+                ->where('payment_status', 'pending')
+                ->count(),
             'confirmedBookings' => Reservation::query()->where('status', 'confirmed')->count(),
             'customers' => \App\Models\User::query()->whereIn('role', ['customer', 'pemesan'])->count(),
         ]);
@@ -173,13 +187,21 @@ class ManualPaymentController
         ]);
     }
 
-    public function review(Request $request, Reservation $reservation): \Illuminate\Http\RedirectResponse
-    {
+    public function review(
+        Request $request,
+        Reservation $reservation,
+        ReservationConfirmationService $confirmation,
+    ): \Illuminate\Http\RedirectResponse {
         $this->authorizeAdmin($request);
         $validated = $request->validate(['decision' => ['required', 'in:approve,cancel']]);
 
-        DB::transaction(function () use ($reservation, $validated): void {
+        DB::transaction(function () use ($reservation, $validated, $confirmation): void {
             $locked = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
+            if ($locked->isMidtrans() || filled($locked->midtrans_order_id)) {
+                throw ValidationException::withMessages([
+                    'decision' => __('Pembayaran Midtrans diverifikasi otomatis oleh gateway dan tidak dapat disetujui manual.'),
+                ]);
+            }
             if ($locked->payment_status !== 'waiting_confirmation' || blank($locked->payment_proof)) {
                 throw ValidationException::withMessages([
                     'decision' => 'Pesanan ini tidak sedang menunggu verifikasi pembayaran.',
@@ -218,12 +240,7 @@ class ManualPaymentController
                 ]);
             }
 
-            $locked->update([
-                'status' => 'confirmed',
-                'payment_status' => 'paid',
-                'paid_at' => now(),
-                'voucher_code' => $locked->voucher_code ?? Str::upper(Str::random(12)),
-            ]);
+            $confirmation->confirmPaid($locked);
         });
 
         return redirect()->route('admin.payment-reviews.index')
@@ -238,6 +255,14 @@ class ManualPaymentController
 
         $proofPath = DB::transaction(function () use ($reservation): ?string {
             $locked = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
+            if ($locked->isMidtrans()
+                && ! $locked->hasFailedMidtransPayment()
+                && $locked->payment_status !== 'cancelled') {
+                throw ValidationException::withMessages([
+                    'decision' => __('Pesanan Midtrans hanya dapat dihapus setelah status transaksi final.'),
+                ]);
+            }
+
             $paymentProof = $locked->payment_proof;
             $locked->delete();
 

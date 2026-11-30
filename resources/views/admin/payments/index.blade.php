@@ -331,6 +331,8 @@
         .payments-state-confirmed { border-color: rgb(52 211 153 / 26%); color: #6ee7b7; background: rgb(16 185 129 / 9%); }
         .payments-state-cancelled { border-color: rgb(251 113 133 / 28%); color: #fda4af; background: rgb(244 63 94 / 9%); }
         .payments-state-other { border-color: rgb(148 163 184 / 25%); color: #cbd5e1; background: rgb(148 163 184 / 8%); }
+        .payments-state-cell { display: grid; justify-items: start; gap: .3rem; }
+        .payments-state-meta { color: var(--portal-muted); font-size: .52rem; }
         .payments-actions { display: flex; align-items: center; justify-content: flex-end; gap: .3rem; white-space: nowrap; }
         .payments-action { display: inline-flex; min-height: 1.7rem; align-items: center; justify-content: center; padding: .3rem .47rem; border-radius: .45rem; font-size: .51rem; font-weight: 750; }
         .payments-action-proof { border-color: rgb(148 163 184 / 18%); background: linear-gradient(145deg, #475569, #29364e); }
@@ -611,7 +613,7 @@
             <section class="payments-intro">
                 <p class="payments-eyebrow">{{ __('Portal pemilik hotel') }}</p>
                 <h1 class="payments-title">{{ __('Verifikasi Pembayaran') }}</h1>
-                <p class="payments-subtitle">{{ __('Buka bukti transfer dan cocokkan nominal serta rekening tujuan sebelum menyetujui pembayaran.') }}</p>
+                <p class="payments-subtitle">{{ __('Buka bukti transfer untuk pesanan manual dan cocokkan nominal serta rekening tujuan sebelum menyetujui pembayaran. Pembayaran Midtrans diverifikasi otomatis.') }}</p>
             </section>
 
             @if (session('status'))
@@ -649,6 +651,7 @@
                         <select class="payments-status-select" id="booking-status" name="status">
                             <option value="all" @selected($status === 'all')>{{ __('Semua Status') }}</option>
                             <option value="waiting" @selected($status === 'waiting')>{{ __('Menunggu Verifikasi') }}</option>
+                            <option value="pending" @selected($status === 'pending')>{{ __('Menunggu Midtrans') }}</option>
                             <option value="confirmed" @selected($status === 'confirmed')>{{ __('Terkonfirmasi') }}</option>
                             <option value="cancelled" @selected($status === 'cancelled')>{{ __('Dibatalkan') }}</option>
                         </select>
@@ -688,12 +691,19 @@
                                         : ($isConfirmed
                                             ? 'payments-state-confirmed'
                                             : ($isCancelled ? 'payments-state-cancelled' : 'payments-state-other'));
+                                    if ($reservation->isMidtrans() && ! $isConfirmed && ! $isCancelled) {
+                                        $statusLabel = __('Menunggu Midtrans');
+                                        $statusClass = 'payments-state-waiting';
+                                    }
+                                    $canDelete = ! $reservation->isMidtrans()
+                                        || $reservation->hasFailedMidtransPayment()
+                                        || $reservation->payment_status === 'cancelled';
                                 @endphp
                                 <tr>
                                     <td>
                                         <div class="payments-primary-cell">
                                             <strong>#{{ $reservation->id }}</strong>
-                                            <span>{{ $reservation->created_at->locale(app()->getLocale())->translatedFormat('d M Y') }}</span>
+                                            <span>{{ $reservation->isMidtrans() ? __('Midtrans') : __('Transfer Manual') }} · {{ $reservation->created_at->locale(app()->getLocale())->translatedFormat('d M Y') }}</span>
                                         </div>
                                     </td>
                                     <td>
@@ -713,7 +723,14 @@
                                         — {{ $reservation->check_out->locale(app()->getLocale())->translatedFormat('d M Y') }} <span>{{ substr($reservation->check_out_time ?? '12:00', 0, 5) }}</span>
                                     </td>
                                     <td><span class="payments-price">Rp{{ number_format((float) $reservation->total_price, 0, ',', '.') }}</span></td>
-                                    <td><span class="payments-state {{ $statusClass }}">{{ $statusLabel }}</span></td>
+                                    <td>
+                                        <div class="payments-state-cell">
+                                            <span class="payments-state {{ $statusClass }}">{{ $statusLabel }}</span>
+                                            @if ($reservation->isMidtrans() && filled($reservation->transaction_status))
+                                                <span class="payments-state-meta">{{ __('Status transaksi') }}: {{ $reservation->transaction_status }}</span>
+                                            @endif
+                                        </div>
+                                    </td>
                                     <td>
                                         <div class="payments-actions">
                                             <button
@@ -732,16 +749,19 @@
                                                 data-dates="{{ $reservation->check_in->locale(app()->getLocale())->translatedFormat('d M Y') }} {{ substr($reservation->check_in_time ?? '14:00', 0, 5) }} — {{ $reservation->check_out->locale(app()->getLocale())->translatedFormat('d M Y') }} {{ substr($reservation->check_out_time ?? '12:00', 0, 5) }}"
                                                 data-total="Rp{{ number_format((float) $reservation->total_price, 0, ',', '.') }}"
                                                 data-status="{{ $statusLabel }}"
-                                                data-payment="{{ config('payments.methods.'.$reservation->payment_method.'.label', $reservation->destination_bank ?: __('Belum tersedia')) }}"
-                                                data-bank="{{ trim(($reservation->account_name ?: __('Nama tidak tersedia')).' · '.($reservation->bank_name ?: __('Bank tidak disebutkan'))) }}"
-                                                data-submitted="{{ $reservation->payment_submitted_at ? $reservation->payment_submitted_at->locale(app()->getLocale())->translatedFormat('d M Y, H:i').' WIB' : __('Belum mengirim bukti') }}"
+                                                data-payment="{{ $reservation->isMidtrans() ? __('Midtrans').($reservation->payment_type ? ' · '.$reservation->payment_type : '') : config('payments.methods.'.$reservation->payment_method.'.label', $reservation->destination_bank ?: __('Belum tersedia')) }}"
+                                                data-bank="{{ $reservation->isMidtrans() ? ($reservation->midtrans_order_id ?: __('Belum tersedia')) : trim(($reservation->account_name ?: __('Nama tidak tersedia')).' · '.($reservation->bank_name ?: __('Bank tidak disebutkan'))) }}"
+                                                data-transaction-status="{{ $reservation->isMidtrans() ? ($reservation->transaction_status ?: __('Belum tersedia')) : __('Tidak berlaku') }}"
+                                                data-submitted="{{ $reservation->isMidtrans() ? __('Dikonfirmasi otomatis') : ($reservation->payment_submitted_at ? $reservation->payment_submitted_at->locale(app()->getLocale())->translatedFormat('d M Y, H:i').' WIB' : __('Belum mengirim bukti')) }}"
                                             >{{ __('Detail') }}</button>
-                                            @if ($reservation->payment_proof)
+                                            @if ($reservation->isMidtrans())
+                                                <button class="payments-action payments-action-proof" type="button" disabled title="{{ __('Pembayaran Midtrans dikonfirmasi otomatis oleh gateway.') }}">{{ __('Dikonfirmasi otomatis') }}</button>
+                                            @elseif ($reservation->payment_proof)
                                                 <a class="payments-action payments-action-proof" href="{{ route('admin.payment-reviews.proof', $reservation) }}" target="_blank" rel="noopener">{{ __('Bukti Transfer') }}</a>
                                             @else
                                                 <button class="payments-action payments-action-proof" type="button" disabled title="{{ __('Bukti pembayaran belum tersedia') }}">{{ __('Bukti Transfer') }}</button>
                                             @endif
-                                            @if ($isWaiting)
+                                            @if ($isWaiting && ! $reservation->isMidtrans())
                                                 <form class="payments-action-form" action="{{ route('admin.payment-reviews.review', $reservation) }}" method="post">
                                                     @csrf
                                                     @method('PATCH')
@@ -755,11 +775,13 @@
                                                     <button class="payments-action payments-action-cancel" type="submit">{{ __('Batal') }}</button>
                                                 </form>
                                             @endif
-                                            <form class="payments-action-form" action="{{ route('admin.payment-reviews.destroy', $reservation) }}" method="post" data-delete-booking>
-                                                @csrf
-                                                @method('DELETE')
-                                                <button class="payments-action payments-action-delete" type="submit">{{ __('Hapus') }}</button>
-                                            </form>
+                                            @if ($canDelete)
+                                                <form class="payments-action-form" action="{{ route('admin.payment-reviews.destroy', $reservation) }}" method="post" data-delete-booking>
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button class="payments-action payments-action-delete" type="submit">{{ __('Hapus') }}</button>
+                                                </form>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
@@ -820,7 +842,8 @@
             <div class="payments-dialog-item"><span>{{ __('Total tagihan') }}</span><strong data-dialog-total></strong></div>
             <div class="payments-dialog-item"><span>{{ __('Status pesanan') }}</span><strong data-dialog-status></strong></div>
             <div class="payments-dialog-item"><span>{{ __('Metode pembayaran') }}</span><strong data-dialog-payment></strong></div>
-            <div class="payments-dialog-item"><span>{{ __('Rekening pengirim') }}</span><strong data-dialog-bank></strong></div>
+            <div class="payments-dialog-item"><span>{{ __('Referensi pembayaran') }}</span><strong data-dialog-bank></strong></div>
+            <div class="payments-dialog-item"><span>{{ __('Status transaksi') }}</span><strong data-dialog-transaction-status></strong></div>
             <div class="payments-dialog-item"><span>{{ __('Bukti dikirim') }}</span><strong data-dialog-submitted></strong></div>
         </div>
         <div class="payments-dialog-foot">
@@ -876,7 +899,7 @@
 
             document.querySelectorAll('[data-booking-detail]').forEach((button) => {
                 button.addEventListener('click', () => {
-                    const fields = ['order', 'guest', 'email', 'phone', 'identity-type', 'identity-number', 'special-request', 'room', 'hotel', 'dates', 'total', 'status', 'payment', 'bank', 'submitted'];
+                    const fields = ['order', 'guest', 'email', 'phone', 'identity-type', 'identity-number', 'special-request', 'room', 'hotel', 'dates', 'total', 'status', 'payment', 'bank', 'transaction-status', 'submitted'];
                     fields.forEach((field) => {
                         const target = dialog?.querySelector(`[data-dialog-${field}]`);
                         if (target) target.textContent = button.getAttribute(`data-${field}`) || '—';

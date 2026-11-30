@@ -2,7 +2,7 @@
 
 @section('title', $reservation->status === 'confirmed' ? __('Booking Berhasil') : __('Pembayaran reservasi'))
 @section('eyebrow', $reservation->status === 'confirmed' ? __('Reservasi terkonfirmasi') : __('Pembayaran'))
-@section('heading', $reservation->status === 'confirmed' ? __('Booking Berhasil!') : __('Pembayaran Transfer Bank'))
+@section('heading', $reservation->status === 'confirmed' ? __('Booking Berhasil!') : ($reservation->isMidtrans() ? __('Pembayaran Midtrans') : __('Pembayaran Transfer Bank')))
 @section('intro', $reservation->hotel->name.' · '.$reservation->room->name)
 @section('mainClass', 'room-selection-main')
 @section('cardClass', 'payment-card'.($reservation->status === 'confirmed' ? ' payment-card-confirmed' : ' payment-card-pending'))
@@ -74,6 +74,68 @@
                 <div><dt>{{ __('Tanggal bukti dikirim') }}</dt><dd>{{ $reservation->payment_submitted_at?->format('d M Y, H:i') }} {{ __('WIB') }}</dd></div>
             </dl>
         </section>
+    @elseif ($reservation->isMidtrans())
+        <section
+            class="snap-checkout flow-card"
+            data-snap-checkout
+            data-token-url="{{ route('reservations.payment.token', $reservation) }}"
+            data-message-loading="{{ __('Sedang menyiapkan pembayaran...') }}"
+            data-message-success="{{ __('Pembayaran berhasil. Status pesanan akan diperbarui otomatis.') }}"
+            data-message-pending="{{ __('Pembayaran tertunda. Ikuti instruksi di Midtrans untuk menyelesaikannya.') }}"
+            data-message-error="{{ __('Pembayaran gagal. Silakan coba lagi.') }}"
+            data-message-close="{{ __('Popup pembayaran ditutup. Anda dapat melanjutkannya dengan tombol Bayar Sekarang.') }}"
+            data-message-token-error="{{ __('Pembayaran tidak dapat disiapkan. Silakan coba lagi.') }}"
+        >
+            <div class="payment-layout">
+                <section class="payment-method-panel" aria-labelledby="snap-heading">
+                    <h2 id="snap-heading">{{ __('Bayar dengan Midtrans') }}</h2>
+                    <p>{{ __('Pembayaran diproses melalui Midtrans. Status pesanan diperbarui otomatis setelah pembayaran selesai.') }}</p>
+                    <ul class="snap-checkout-points">
+                        <li>{{ __('Pilih metode pembayaran yang tersedia di halaman Midtrans.') }}</li>
+                        <li>{{ __('Status resmi pembayaran berasal dari konfirmasi Midtrans.') }}</li>
+                    </ul>
+                </section>
+
+                <aside class="payment-aside">
+                    <section class="payment-instructions payment-instructions-panel">
+                        <h2>{{ __('Detail pembayaran') }}</h2>
+                        <dl class="payment-waiting-summary">
+                            <div><dt>{{ __('Status pembayaran') }}</dt><dd>{{ __('Menunggu Pembayaran') }}</dd></div>
+                            <div><dt>{{ __('Check-in') }}</dt><dd>{{ $reservation->check_in->format('d M Y') }} {{ substr($reservation->check_in_time ?? '14:00', 0, 5) }}</dd></div>
+                            <div><dt>{{ __('Check-out') }}</dt><dd>{{ $reservation->check_out->format('d M Y') }} {{ substr($reservation->check_out_time ?? '12:00', 0, 5) }}</dd></div>
+                            @if (filled($reservation->payment_type))
+                                <div><dt>{{ __('Metode pembayaran') }}</dt><dd>{{ $reservation->payment_type }}</dd></div>
+                            @endif
+                            @if (filled($reservation->midtrans_order_id))
+                                <div><dt>{{ __('Nomor pesanan gateway') }}</dt><dd>{{ $reservation->midtrans_order_id }}</dd></div>
+                            @endif
+                            <div><dt>{{ __('Total') }}</dt><dd>Rp{{ number_format((float) $reservation->total_price, 0, ',', '.') }}</dd></div>
+                        </dl>
+                        @if ($reservation->expires_at && $reservation->expires_at->isFuture())
+                            <p
+                                class="payment-issued-expiry"
+                                data-payment-countdown
+                                data-payment-expiry="{{ $reservation->expires_at->toIso8601String() }}"
+                            >
+                                {{ __('Selesaikan pembayaran sebelum :date WIB.', ['date' => $reservation->expires_at->format('d M Y, H:i')]) }}
+                                <strong data-payment-countdown-time></strong>
+                            </p>
+                        @endif
+                    </section>
+                </aside>
+
+                <section class="payment-total payment-total-flow">
+                    <span>{{ __('Total tagihan') }}</span>
+                    <strong>Rp{{ number_format((float) $reservation->total_price, 0, ',', '.') }}</strong>
+                    <button class="button primary full-button" type="button" data-snap-pay>
+                        {{ filled($reservation->snap_token) ? __('Lanjutkan Pembayaran') : __('Bayar Sekarang') }}
+                    </button>
+                    <a class="button soft full-button" href="{{ route('reservations.show', $reservation) }}">{{ __('Cek status pesanan') }}</a>
+                    <p class="snap-checkout-feedback" aria-live="polite" data-snap-feedback></p>
+                </section>
+            </div>
+        </section>
+        <script src="{{ $snapJsUrl }}" data-client-key="{{ $clientKey }}"></script>
     @else
         @php
             $enabledMethods = collect($paymentMethods)->filter(fn (array $method): bool => $method['enabled']);

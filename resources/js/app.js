@@ -656,6 +656,68 @@ document.querySelectorAll("[data-copy-selected-payment]").forEach((button) => {
   });
 });
 
+document.querySelectorAll("[data-snap-pay]").forEach((button) => {
+  const checkout = button.closest("[data-snap-checkout]");
+  if (!checkout) return;
+
+  const feedback = checkout.querySelector("[data-snap-feedback]");
+  const messages = checkout.dataset;
+
+  const setFeedback = (message, state) => {
+    if (!feedback) return;
+    feedback.textContent = message || "";
+    feedback.classList.toggle("is-success", state === "success");
+    feedback.classList.toggle("is-error", state === "error");
+  };
+
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    setFeedback(messages.messageLoading, "info");
+
+    try {
+      const response = await fetch(checkout.dataset.tokenUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+          "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.content || "",
+        },
+        body: "{}",
+      });
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.token) {
+        setFeedback(data.message || messages.messageTokenError, "error");
+        button.disabled = false;
+        return;
+      }
+
+      if (typeof window.snap?.pay !== "function") {
+        setFeedback(messages.messageTokenError, "error");
+        button.disabled = false;
+        return;
+      }
+
+      window.snap.pay(data.token, {
+        onSuccess: () => setFeedback(messages.messageSuccess, "success"),
+        onPending: () => setFeedback(messages.messagePending, "success"),
+        onError: () => {
+          setFeedback(messages.messageError, "error");
+          button.disabled = false;
+        },
+        onClose: () => {
+          setFeedback(messages.messageClose, "info");
+          button.disabled = false;
+        },
+      });
+    } catch {
+      setFeedback(messages.messageTokenError, "error");
+      button.disabled = false;
+    }
+  });
+});
+
 const bookingDeleteDialog = document.querySelector("[data-booking-delete-dialog]");
 
 if (bookingDeleteDialog instanceof HTMLDialogElement) {

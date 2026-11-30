@@ -29,6 +29,11 @@ class Reservation extends Model
         'status',
         'room_numbers',
         'payment_status',
+        'payment_gateway',
+        'snap_token',
+        'midtrans_order_id',
+        'payment_type',
+        'transaction_status',
         'payment_method',
         'payment_proof',
         'destination_bank',
@@ -59,6 +64,21 @@ class Reservation extends Model
             'refund_amount' => 'decimal:2',
             'payment_submitted_at' => 'datetime',
         ];
+    }
+
+    public function isMidtrans(): bool
+    {
+        return $this->payment_gateway === 'midtrans' || filled($this->midtrans_order_id);
+    }
+
+    public function isLegacyManual(): bool
+    {
+        return ! $this->isMidtrans();
+    }
+
+    public function hasFailedMidtransPayment(): bool
+    {
+        return in_array($this->transaction_status, ['expire', 'cancel', 'deny'], true);
     }
 
     public function hasCheckedOut(): bool

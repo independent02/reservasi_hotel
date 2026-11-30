@@ -7,6 +7,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\GoogleController;
 use App\Http\Controllers\HotelReviewController;
 use App\Http\Controllers\ManualPaymentController;
+use App\Http\Controllers\MidtransPaymentController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\RoomController;
@@ -75,6 +76,9 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/reservations/{reservation}/payment-proof', [ManualPaymentController::class, 'uploadProof'])
         ->middleware('throttle:6,1')
         ->name('reservations.payment.proof');
+    Route::post('/reservations/{reservation}/payment/token', [MidtransPaymentController::class, 'token'])
+        ->middleware('throttle:6,1')
+        ->name('reservations.payment.token');
     Route::get('/reservations/{reservation}/voucher', [ReservationController::class, 'voucher'])
         ->name('reservations.voucher');
 });

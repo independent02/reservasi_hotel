@@ -44,7 +44,10 @@
                 $isExpiredUnpaid = $isPending
                     && $reservation->expires_at?->isPast()
                     && blank($reservation->payment_proof);
-                $canDelete = in_array($reservation->status, ['cancelled', 'expired'], true) || $isExpiredUnpaid;
+                $canDelete = (in_array($reservation->status, ['cancelled', 'expired'], true) || $isExpiredUnpaid)
+                    && (! $reservation->isMidtrans()
+                        || $reservation->hasFailedMidtransPayment()
+                        || $reservation->payment_status === 'cancelled');
                 $canCancel = in_array($reservation->status, ['pending', 'confirmed', 'checked_in'], true)
                     && $reservation->check_out->greaterThanOrEqualTo(today())
                     && ! $isExpiredUnpaid;

@@ -2602,6 +2602,46 @@ img {
   display: none;
 }
 
+.snap-checkout {
+  width: min(100%, 54rem);
+  margin: 0 auto;
+}
+
+.snap-checkout-points {
+  margin: .65rem 0 0;
+  padding-left: 1.1rem;
+  color: #475569;
+  font-size: .68rem;
+  line-height: 1.7;
+}
+
+.snap-checkout-points li + li {
+  margin-top: .25rem;
+}
+
+.snap-checkout-feedback {
+  min-height: 1rem;
+  margin: .35rem 0 0;
+  font-size: .62rem;
+  line-height: 1.5;
+}
+
+.snap-checkout-feedback:empty {
+  display: none;
+}
+
+.snap-checkout-feedback.is-success {
+  color: #047857;
+}
+
+.snap-checkout-feedback.is-error {
+  color: #b91c1c;
+}
+
+.snap-checkout .full-button + .full-button {
+  margin-top: .45rem;
+}
+
 .payment-footnotes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -10428,6 +10468,18 @@ html.dark .payment-waiting-summary dt {
 
 html.dark .payment-waiting-summary dd {
   color: #f1f5f9;
+}
+
+html.dark .snap-checkout-points {
+  color: #b6c2d2;
+}
+
+html.dark .snap-checkout-feedback.is-success {
+  color: #6ee7b7;
+}
+
+html.dark .snap-checkout-feedback.is-error {
+  color: #fda4af;
 }
 
 html.dark .payment-card-confirmed .booking-success {
