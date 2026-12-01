@@ -9,6 +9,20 @@
 @section('bodyClass', 'room-selection-page'.($reservation->payment_status === 'waiting_confirmation' ? ' payment-confirmation-page' : ''))
 
 @section('form')
+    @if ($reservation->status === 'confirmed')
+        <x-feedback-modal type="success" title="{{ __('Booking Berhasil!') }}">
+            <p>{{ __('Pembayaran telah diverifikasi. Simpan kode booking ini untuk kebutuhan check-in.') }}</p>
+        </x-feedback-modal>
+    @elseif (in_array($reservation->status, ['expired', 'cancelled'], true) || $reservation->payment_status === 'cancelled')
+        <x-feedback-modal type="error" title="{{ __('Transaksi gagal') }}">
+            <p>{{ __('Batas waktu pembayaran telah berakhir atau reservasi dibatalkan. Silakan buat reservasi baru.') }}</p>
+        </x-feedback-modal>
+    @elseif ($reservation->payment_status === 'waiting_confirmation' && ! session('status'))
+        <x-feedback-modal type="info" title="{{ __('Bukti transfer diterima') }}">
+            <p>{{ __('Pesanan menunggu verifikasi admin. Status akan diperbarui setelah pembayaran selesai diperiksa.') }}</p>
+        </x-feedback-modal>
+    @endif
+
     @include('reservations.partials.steps', [
         'activeStep' => $reservation->status === 'confirmed' || $reservation->payment_status === 'waiting_confirmation' ? 4 : 3,
         'room' => $reservation->room,
@@ -23,13 +37,6 @@
 
     @if ($reservation->status === 'confirmed')
         <section class="booking-success" role="status">
-            <x-dismissible-alert class="booking-success-notice" role="status">
-                <div>
-                    <h2>{{ __('Booking Berhasil!') }}</h2>
-                    <p>{{ __('Pembayaran telah diverifikasi. Simpan kode booking ini untuk kebutuhan check-in.') }}</p>
-                </div>
-            </x-dismissible-alert>
-
             <article class="booking-ticket">
                 <header class="booking-ticket-header">
                     <div><strong>Hotel HAR Official</strong><span>{{ __('E-VOUCHER') }} · PT HAR Hotel Indonesia</span></div>
@@ -57,18 +64,8 @@
                 <a class="button primary" href="{{ route('reservations.voucher', $reservation) }}">{{ __('Lihat E-Voucher') }}</a>
             </div>
         </section>
-    @elseif (in_array($reservation->status, ['expired', 'cancelled'], true) || $reservation->payment_status === 'cancelled')
-        <x-dismissible-alert class="auth-error" role="alert">
-            {{ __('Batas waktu pembayaran telah berakhir atau reservasi dibatalkan. Silakan buat reservasi baru.') }}
-        </x-dismissible-alert>
     @elseif ($reservation->payment_status === 'waiting_confirmation')
         <section class="payment-waiting flow-card">
-            <x-dismissible-alert type="info" class="payment-waiting-banner" role="status">
-                <div>
-                    <h2>{{ __('Bukti transfer diterima') }}</h2>
-                    <p>{{ __('Pesanan menunggu verifikasi admin. Status akan diperbarui setelah pembayaran selesai diperiksa.') }}</p>
-                </div>
-            </x-dismissible-alert>
             <dl class="payment-waiting-summary">
                 <div><dt>{{ __('Status pembayaran') }}</dt><dd>{{ __('Menunggu Verifikasi Admin') }}</dd></div>
                 <div><dt>{{ __('Bank/metode tujuan') }}</dt><dd>{{ $reservation->destination_bank }}</dd></div>
@@ -82,12 +79,17 @@
             data-snap-checkout
             data-token-url="{{ route('reservations.payment.token', $reservation) }}"
             data-status-url="{{ route('reservations.payment.status', $reservation) }}"
+            data-snap-js-url="{{ $snapJsUrl }}"
+            data-client-key="{{ $clientKey }}"
             data-message-loading="{{ __('Sedang menyiapkan pembayaran...') }}"
             data-message-success="{{ __('Pembayaran berhasil. Status pesanan akan diperbarui otomatis.') }}"
             data-message-pending="{{ __('Pembayaran tertunda. Ikuti instruksi di Midtrans untuk menyelesaikannya.') }}"
             data-message-error="{{ __('Pembayaran gagal. Silakan coba lagi.') }}"
             data-message-close="{{ __('Popup pembayaran ditutup. Anda dapat memilih metode pembayaran lagi.') }}"
             data-message-token-error="{{ __('Pembayaran tidak dapat disiapkan. Silakan coba lagi.') }}"
+            data-message-title-success="{{ __('Pembayaran berhasil') }}"
+            data-message-title-error="{{ __('Pembayaran gagal') }}"
+            data-message-title-info="{{ __('Informasi') }}"
             data-message-status-loading="{{ __('Sedang memeriksa status pembayaran...') }}"
             data-message-status-error="{{ __('Status pembayaran tidak dapat diperiksa. Coba lagi nanti.') }}"
             data-message-snap-unavailable="{{ __('Popup pembayaran tidak dapat dibuka. Muat ulang halaman dan coba lagi.') }}"
@@ -138,13 +140,22 @@
                     <button class="button soft full-button" type="button" data-snap-status>
                         {{ __('Cek status pesanan') }}
                     </button>
-                    <x-dismissible-alert type="info" class="snap-checkout-feedback" role="status" aria-live="polite" data-snap-feedback data-keep-alert hidden>
-                        <span data-snap-feedback-message></span>
-                    </x-dismissible-alert>
+                    <x-feedback-modal
+                        type="info"
+                        title="{{ __('Informasi') }}"
+                        class="snap-checkout-feedback"
+                        data-snap-feedback
+                        data-keep-feedback
+                        data-message-title-success="{{ __('Pembayaran berhasil') }}"
+                        data-message-title-error="{{ __('Pembayaran gagal') }}"
+                        data-message-title-info="{{ __('Informasi') }}"
+                        :hidden="true"
+                    >
+                        <p data-snap-feedback-message></p>
+                    </x-feedback-modal>
                 </section>
             </div>
         </section>
-        <script id="midtrans-snap-js" src="{{ $snapJsUrl }}" data-client-key="{{ $clientKey }}"></script>
     @else
         @php
             $enabledMethods = collect($paymentMethods)->filter(fn (array $method): bool => $method['enabled']);

@@ -106,7 +106,41 @@ class ManualPaymentController
         $search = trim($filters['q'] ?? '');
         $status = $filters['status'] ?? 'all';
 
-        $query = Reservation::query()->with(['hotel', 'room', 'user']);
+        $query = Reservation::query()
+            ->select([
+                'id',
+                'hotel_id',
+                'room_id',
+                'guest_name',
+                'guest_email',
+                'guest_phone',
+                'identity_type',
+                'identity_number',
+                'special_request',
+                'room_numbers',
+                'check_in',
+                'check_in_time',
+                'check_out',
+                'check_out_time',
+                'total_price',
+                'status',
+                'payment_status',
+                'payment_gateway',
+                'transaction_status',
+                'payment_type',
+                'midtrans_order_id',
+                'payment_method',
+                'destination_bank',
+                'account_name',
+                'bank_name',
+                'payment_proof',
+                'payment_submitted_at',
+                'created_at',
+            ])
+            ->with([
+                'hotel:id,name',
+                'room:id,hotel_id,name',
+            ]);
 
         if ($search !== '') {
             $query->where(function (Builder $builder) use ($search): void {
@@ -145,8 +179,9 @@ class ManualPaymentController
             ->withQueryString();
         $pendingCount = Reservation::query()->where('payment_status', 'waiting_confirmation')->count();
         $recentPending = Reservation::query()
+            ->select(['id', 'room_id', 'guest_name', 'room_numbers', 'total_price', 'payment_submitted_at'])
             ->where('payment_status', 'waiting_confirmation')
-            ->with(['room'])
+            ->with(['room:id,name'])
             ->orderByDesc('payment_submitted_at')
             ->limit(3)
             ->get();

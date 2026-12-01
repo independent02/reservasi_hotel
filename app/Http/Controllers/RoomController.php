@@ -32,26 +32,54 @@ class RoomController
         ], $filters);
 
         $room->load([
-            'facilities' => fn ($query) => $query->where('is_active', true),
+            'facilities' => fn ($query) => $query
+                ->select(['facilities.id', 'facilities.name', 'facilities.description', 'facilities.icon', 'facilities.badge'])
+                ->where('is_active', true),
             'hotel' => fn ($query) => $query
+                ->select([
+                    'id',
+                    'name',
+                    'slug',
+                    'image',
+                    'city',
+                    'province',
+                    'rating',
+                    'address',
+                    'maps_url',
+                    'latitude',
+                    'longitude',
+                    'is_active',
+                ])
                 ->withAvg('reviews', 'rating')
                 ->withCount('reviews')
                 ->with([
-                    'facilities' => fn ($facilities) => $facilities->where('is_active', true),
+                    'facilities' => fn ($facilities) => $facilities
+                        ->select(['facilities.id', 'facilities.name', 'facilities.description', 'facilities.icon', 'facilities.badge'])
+                        ->where('is_active', true),
+                    'cancellationPolicies' => fn ($policies) => $policies->select([
+                        'id',
+                        'hotel_id',
+                        'title',
+                        'description',
+                        'refund_percent',
+                        'sort_order',
+                    ]),
                 ]),
         ]);
 
-        abort_unless($room->is_active && $room->hotel->is_active, 404);
+
 
         $policies = $room->hotel->cancellationPolicies;
         if ($policies->isEmpty()) {
             $policies = CancellationPolicy::query()
+                ->select(['id', 'title', 'description', 'refund_percent', 'sort_order'])
                 ->whereNull('hotel_id')
                 ->orderBy('sort_order')
                 ->get();
         }
 
         $activeReservation = $request->user()?->reservations()
+            ->select(['id', 'check_in', 'check_out'])
             ->where('room_id', $room->id)
             ->whereIn('status', ['pending', 'confirmed', 'checked_in'])
             ->whereDate('check_out', '>=', today())
@@ -70,5 +98,7 @@ class RoomController
             'policies' => $policies,
             'activeReservation' => $activeReservation,
         ]);
+
+        abort_unless($room->is_active && $room->hotel->is_active, 404);
     }
 }

@@ -59,7 +59,9 @@ class AuthTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $this->get(route('home'))
             ->assertOk()
+            ->assertSee('data-feedback-modal', false)
             ->assertSee('data-alert-type="success"', false)
+            ->assertSee('data-auto-dismiss="2200"', false)
             ->assertSee('Berhasil masuk ke akun.')
             ->assertSee('Tutup notifikasi');
     }
@@ -383,6 +385,7 @@ class AuthTest extends TestCase
         ])->assertSessionHasErrors('email');
         $this->get(route('login'))
             ->assertOk()
+            ->assertSee('data-feedback-modal', false)
             ->assertSee('data-alert-type="error"', false)
             ->assertSee('Tutup notifikasi');
 

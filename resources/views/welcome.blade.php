@@ -9,26 +9,17 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
-<main>
-    <x-navbar />
-
+<x-navbar />
+<main data-page-content>
     @if (session('status') || session('warning'))
-        <div class="home-flash shell">
+        <x-feedback-modal :type="session('warning') ? 'error' : (session('alert_type') ?? 'success')">
             @if (session('status'))
-                <x-dismissible-alert
-                    :type="session('alert_type')"
-                    :class="session('alert_type') === 'error' ? 'auth-error' : (session('alert_type') === 'info' ? 'auth-info' : 'auth-success')"
-                    role="status"
-                >
-                    {{ session('status') }}
-                </x-dismissible-alert>
+                <p>{{ session('status') }}</p>
             @endif
             @if (session('warning'))
-                <x-dismissible-alert class="auth-error" role="alert">
-                    {{ session('warning') }}
-                </x-dismissible-alert>
+                <p>{{ session('warning') }}</p>
             @endif
-        </div>
+        </x-feedback-modal>
     @endif
 
     <section class="hero" id="beranda">
@@ -355,6 +346,7 @@
         </div>
     </footer>
 </main>
+<x-page-skeleton variant="home" />
 @include('partials.help')
 </body>
 </html>

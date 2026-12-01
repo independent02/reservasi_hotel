@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Hotel;
 use App\Models\Room;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -34,8 +35,10 @@ class HomeController
         ]));
 
         return $this->page($filters, Hotel::query()
+            ->select(['id', 'name'])
             ->where('is_active', true)
             ->with(['rooms' => fn ($query) => $query
+                ->select(['id', 'hotel_id', 'name', 'description', 'image', 'price_per_night'])
                 ->where('is_active', true)
                 ->where('is_featured', true)
                 ->orderBy('price_per_night')
@@ -46,7 +49,13 @@ class HomeController
             ->orderByDesc('is_featured')
             ->limit(3)
             ->get()
-            ->flatMap(fn (Hotel $hotel) => $hotel->rooms));
+            ->flatMap(function (Hotel $hotel): Collection {
+                return $hotel->rooms->map(function (Room $room) use ($hotel): Room {
+                    $room->setRelation('hotel', $hotel);
+
+                    return $room;
+                });
+            }));
     }
 
     public function search(Request $request): View
@@ -138,6 +147,7 @@ class HomeController
         };
 
         $hotels = Hotel::query()
+            ->select(['id', 'name', 'slug', 'city', 'province', 'image', 'is_featured'])
             ->where('is_active', true)
             ->when(!$showAllHotels, function (Builder $query) use ($mappedHotelSlug): void {
                 if ($mappedHotelSlug === null) {
@@ -150,7 +160,13 @@ class HomeController
             })
             ->withReviewSummary()
             ->whereHas('rooms', $availableRooms)
-            ->with(['rooms' => $availableRooms])
+            ->with(['rooms' => function (Relation $relation) use ($availableRooms): void {
+                $query = $relation->getQuery();
+                $availableRooms($query);
+                $query
+                    ->select(['id', 'hotel_id', 'name', 'description', 'image', 'price_per_night'])
+                    ->orderBy('price_per_night');
+            }])
             ->orderByDesc('is_featured')
             ->orderBy('name')
             ->paginate(10)

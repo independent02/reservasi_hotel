@@ -554,6 +554,29 @@
     </style>
 </head>
 <body class="payments-portal">
+    @if (session('status') || session('warning') || $errors->any())
+        @php
+            $feedbackType = $errors->any() || session('warning')
+                ? 'error'
+                : (session('alert_type') ?? 'success');
+        @endphp
+        <x-feedback-modal :type="$feedbackType">
+            @if (session('status'))
+                <p>{{ __(session('status')) }}</p>
+            @endif
+            @if (session('warning'))
+                <p>{{ __(session('warning')) }}</p>
+            @endif
+            @if ($errors->any())
+                <p>{{ __('Periksa kembali tindakan yang Anda pilih.') }}</p>
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ __($error) }}</li>
+                    @endforeach
+                </ul>
+            @endif
+        </x-feedback-modal>
+    @endif
     <div class="payments-glow payments-glow-one" aria-hidden="true"></div>
     <div class="payments-glow payments-glow-two" aria-hidden="true"></div>
     <div class="payments-shell">
@@ -611,31 +634,12 @@
             </div>
         </header>
 
-        <main>
+        <main data-page-content>
             <section class="payments-intro">
                 <p class="payments-eyebrow">{{ __('Portal pemilik hotel') }}</p>
                 <h1 class="payments-title">{{ __('Verifikasi Pembayaran') }}</h1>
                 <p class="payments-subtitle">{{ __('Buka bukti transfer untuk pesanan manual dan cocokkan nominal serta rekening tujuan sebelum menyetujui pembayaran. Pembayaran Midtrans diverifikasi otomatis.') }}</p>
             </section>
-
-            @if (session('status'))
-                <x-dismissible-alert
-                    :type="session('alert_type')"
-                    :class="session('alert_type') === 'error'
-                        ? 'payments-flash payments-flash-warning'
-                        : (session('alert_type') === 'info' ? 'payments-flash payments-flash-info' : 'payments-flash')"
-                    role="status"
-                >{{ __(session('status')) }}</x-dismissible-alert>
-            @endif
-            @if (session('warning'))
-                <x-dismissible-alert class="payments-flash payments-flash-warning" role="alert">{{ __(session('warning')) }}</x-dismissible-alert>
-            @endif
-            @if ($errors->any())
-                <x-dismissible-alert class="payments-errors" role="alert">
-                    <strong>{{ __('Periksa kembali tindakan yang Anda pilih.') }}</strong>
-                    <ul>@foreach ($errors->all() as $error)<li>{{ __($error) }}</li>@endforeach</ul>
-                </x-dismissible-alert>
-            @endif
 
             <section class="payments-filter-panel" aria-label="{{ __('Pencarian dan filter pesanan') }}">
                 <form class="payments-filter-form" action="{{ route('admin.payment-reviews.index') }}" method="get">
@@ -835,6 +839,8 @@
             </section>
         </main>
     </div>
+
+    <x-page-skeleton variant="admin" />
 
     <dialog class="payments-dialog" data-booking-dialog aria-labelledby="booking-dialog-title">
         <div class="payments-dialog-head">

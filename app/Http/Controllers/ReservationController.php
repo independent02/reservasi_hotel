@@ -295,15 +295,41 @@ class ReservationController
             ]);
 
         $baseQuery = Reservation::query()
-            ->where('user_id', $request->user()->id)
-            ->whereNotNull('user_id');
+            ->select([
+                'id',
+                'user_id',
+                'hotel_id',
+                'room_id',
+                'guest_name',
+                'check_in',
+                'check_in_time',
+                'check_out',
+                'check_out_time',
+                'guest_count',
+                'room_count',
+                'total_price',
+                'room_numbers',
+                'status',
+                'payment_status',
+                'payment_gateway',
+                'midtrans_order_id',
+                'transaction_status',
+                'payment_proof',
+                'expires_at',
+                'voucher_code',
+            ])
+            ->where('user_id', $request->user()->id);
         $tabs = [
             'active' => ['label' => 'Aktif', 'count' => $this->reservationsForTab(clone $baseQuery, 'active')->count()],
             'completed' => ['label' => 'Selesai', 'count' => $this->reservationsForTab(clone $baseQuery, 'completed')->count()],
             'cancelled' => ['label' => 'Dibatalkan', 'count' => $this->reservationsForTab(clone $baseQuery, 'cancelled')->count()],
         ];
         $reservations = $this->reservationsForTab(clone $baseQuery, $activeTab)
-            ->with(['hotel', 'room', 'review'])
+            ->with([
+                'hotel:id,name,image,slug',
+                'room:id,hotel_id,name,image',
+                'review:id,reservation_id',
+            ])
             ->orderBy('check_in')
             ->orderByDesc('created_at')
             ->paginate(8)
@@ -397,8 +423,14 @@ class ReservationController
             ]);
         }
 
+        $reservation->load([
+            'hotel:id,name,slug',
+            'room:id,hotel_id,name,description,image,price_per_night',
+        ]);
+        $reservation->room->setRelation('hotel', $reservation->hotel);
+
         return view('reservations.show', [
-            'reservation' => $reservation->load(['hotel', 'room.hotel']),
+            'reservation' => $reservation,
             'paymentMethods' => config('payments.methods', []),
             'snapJsUrl' => config('services.midtrans.snap_js_url'),
             'clientKey' => config('services.midtrans.client_key'),

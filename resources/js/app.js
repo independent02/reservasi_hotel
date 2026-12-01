@@ -3,9 +3,273 @@ import Alpine from "alpinejs";
 window.Alpine = Alpine;
 
 const dismissibleAlertTimers = new WeakMap();
+const feedbackModalAutoTimers = new WeakMap();
+const feedbackModalCloseTimers = new WeakMap();
+let midtransSnapPromise;
+
+const loadMidtransSnap = (url, clientKey) => {
+  if (typeof window.snap?.pay === "function") return Promise.resolve();
+  if (midtransSnapPromise) return midtransSnapPromise;
+  if (!url || !clientKey) {
+    const error = new Error("Midtrans Snap URL or client key is missing.");
+    error.name = "MidtransSnapLoadError";
+    return Promise.reject(error);
+  }
+
+  const script = document.createElement("script");
+  script.id = "midtrans-snap-js";
+  script.src = url;
+  script.async = true;
+  script.dataset.clientKey = clientKey;
+  midtransSnapPromise = new Promise((resolve, reject) => {
+    script.addEventListener("load", () => {
+      if (typeof window.snap?.pay === "function") {
+        resolve();
+        return;
+      }
+
+      const error = new Error("Midtrans Snap loaded without exposing its payment API.");
+      error.name = "MidtransSnapLoadError";
+      reject(error);
+    }, { once: true });
+    script.addEventListener("error", () => {
+      const error = new Error("Midtrans Snap could not be loaded.");
+      error.name = "MidtransSnapLoadError";
+      reject(error);
+    }, { once: true });
+    document.head.append(script);
+  }).catch((error) => {
+    script.remove();
+    midtransSnapPromise = undefined;
+    throw error;
+  });
+
+  return midtransSnapPromise;
+};
+
+const clearFeedbackModalTimers = (modal) => {
+  const autoTimer = feedbackModalAutoTimers.get(modal);
+  if (autoTimer !== undefined) {
+    window.clearTimeout(autoTimer);
+    feedbackModalAutoTimers.delete(modal);
+  }
+
+  const closeTimer = feedbackModalCloseTimers.get(modal);
+  if (closeTimer !== undefined) {
+    window.clearTimeout(closeTimer);
+    feedbackModalCloseTimers.delete(modal);
+  }
+};
+
+const scheduleFeedbackAutoDismiss = (modal) => {
+  const existingTimer = feedbackModalAutoTimers.get(modal);
+  if (existingTimer !== undefined) {
+    window.clearTimeout(existingTimer);
+    feedbackModalAutoTimers.delete(modal);
+  }
+
+  const delay = Number(modal.dataset.autoDismiss);
+  if (!Number.isFinite(delay) || delay <= 0) return;
+
+  const timer = window.setTimeout(() => {
+    feedbackModalAutoTimers.delete(modal);
+    closeFeedbackModal(modal);
+  }, delay);
+  feedbackModalAutoTimers.set(modal, timer);
+};
+
+const syncFeedbackModalScrollLock = () => {
+  const hasOpenModal = document.querySelector("[data-feedback-modal].is-visible:not([hidden])");
+  document.body.classList.toggle("has-feedback-modal", Boolean(hasOpenModal));
+};
+
+const pageContent = document.querySelector("[data-page-content]");
+const pageSkeleton = document.querySelector("[data-page-skeleton]");
+let pageSkeletonTimer;
+let navigationProgressHideTimer;
+
+const skeletonVariantForUrl = (url) => {
+  if (url.pathname.startsWith("/admin")) return "admin";
+  if (url.pathname.startsWith("/my-reservations")) return "reservations";
+  if (url.pathname.startsWith("/reservations/") || url.pathname.startsWith("/rooms/")) return "detail";
+  return "home";
+};
+
+const navigationProgressBar = () => {
+  let progress = document.querySelector("[data-navigation-progress]");
+  if (progress) return progress;
+
+  progress = document.createElement("div");
+  progress.className = "navigation-progress";
+  progress.setAttribute("data-navigation-progress", "");
+  progress.setAttribute("aria-hidden", "true");
+  progress.append(document.createElement("span"));
+  document.body.append(progress);
+
+  return progress;
+};
+
+const startNavigationProgress = () => {
+  window.clearTimeout(navigationProgressHideTimer);
+  const progress = navigationProgressBar();
+  progress.classList.remove("is-complete", "is-started");
+  progress.classList.add("is-active");
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => progress.classList.add("is-started"));
+  });
+};
+
+const finishNavigationProgress = () => {
+  const progress = document.querySelector("[data-navigation-progress]");
+  if (!progress) return;
+
+  progress.classList.remove("is-started");
+  progress.classList.add("is-complete");
+  window.clearTimeout(navigationProgressHideTimer);
+  navigationProgressHideTimer = window.setTimeout(() => {
+    progress.classList.remove("is-active", "is-complete");
+  }, 220);
+};
+
+const showPageSkeleton = (url) => {
+  if (!pageContent || !pageSkeleton) return;
+
+  startNavigationProgress();
+  window.clearTimeout(pageSkeletonTimer);
+  pageSkeletonTimer = window.setTimeout(() => {
+    pageSkeleton.dataset.skeletonVariant = skeletonVariantForUrl(url);
+    const topbar = document.querySelector("[data-navbar], .flow-topbar, .auth-account-topbar, .payments-topbar");
+    const top = topbar ? Math.max(0, topbar.getBoundingClientRect().bottom) : 0;
+    pageSkeleton.style.setProperty("--page-skeleton-top", `${top}px`);
+    pageSkeleton.hidden = false;
+    pageSkeleton.setAttribute("aria-hidden", "false");
+    pageContent.classList.remove("is-page-ready");
+    pageContent.classList.add("is-page-loading");
+  }, 120);
+};
+
+const restorePageContent = () => {
+  window.clearTimeout(pageSkeletonTimer);
+  if (pageSkeleton) {
+    pageSkeleton.hidden = true;
+    pageSkeleton.setAttribute("aria-hidden", "true");
+  }
+  finishNavigationProgress();
+  if (!pageContent) return;
+
+  pageContent.classList.remove("is-page-loading", "is-page-ready");
+  window.requestAnimationFrame(() => pageContent.classList.add("is-page-ready"));
+};
+
+const isDifferentInternalPage = (url) => (
+  url.origin === window.location.origin
+  && (url.pathname !== window.location.pathname || url.search !== window.location.search)
+);
+
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)
+    || event.defaultPrevented
+    || event.button !== 0
+    || event.metaKey
+    || event.ctrlKey
+    || event.shiftKey
+    || event.altKey) return;
+
+  const link = event.target.closest("a[href]");
+  if (!link
+    || link.hasAttribute("download")
+    || link.target === "_blank"
+    || link.relList.contains("external")
+    || link.hasAttribute("data-skip-page-loader")) return;
+
+  try {
+    const url = new URL(link.href, window.location.href);
+    if (isDifferentInternalPage(url)) showPageSkeleton(url);
+  } catch (error) {
+    console.error("Could not prepare page navigation skeleton.", error);
+  }
+});
+
+document.addEventListener("submit", (event) => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement)
+    || event.defaultPrevented
+    || form.target === "_blank"
+    || form.hasAttribute("data-skip-page-loader")) return;
+
+  try {
+    const url = new URL(form.action || window.location.href, window.location.href);
+    if (url.origin === window.location.origin) showPageSkeleton(url);
+  } catch (error) {
+    console.error("Could not prepare form navigation skeleton.", error);
+  }
+});
+
+window.addEventListener("pageshow", restorePageContent);
+
+const showFeedbackModal = (modal) => {
+  clearFeedbackModalTimers(modal);
+
+  const wasHidden = modal.hidden;
+  modal.hidden = false;
+  modal.setAttribute("aria-hidden", "false");
+  modal.classList.remove("is-closing");
+  if (wasHidden) {
+    modal.classList.remove("is-visible");
+    window.requestAnimationFrame(() => {
+      modal.classList.add("is-visible");
+      scheduleFeedbackAutoDismiss(modal);
+    });
+  } else {
+    modal.classList.add("is-visible");
+    scheduleFeedbackAutoDismiss(modal);
+  }
+  document.body.classList.add("has-feedback-modal");
+  modal.querySelector("[data-feedback-close]")?.focus({ preventScroll: true });
+};
+
+const closeFeedbackModal = (modal) => {
+  if (modal.hidden || modal.classList.contains("is-closing")) return;
+
+  const autoTimer = feedbackModalAutoTimers.get(modal);
+  if (autoTimer !== undefined) {
+    window.clearTimeout(autoTimer);
+    feedbackModalAutoTimers.delete(modal);
+  }
+
+  const reloadOnClose = modal.hasAttribute("data-reload-on-close");
+  modal.classList.remove("is-visible");
+  modal.classList.add("is-closing");
+  modal.setAttribute("aria-hidden", "true");
+
+  const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300;
+  const timer = window.setTimeout(() => {
+    if (modal.hasAttribute("data-keep-feedback")) {
+      modal.hidden = true;
+      modal.classList.remove("is-closing");
+    } else {
+      modal.remove();
+    }
+    feedbackModalCloseTimers.delete(modal);
+    syncFeedbackModalScrollLock();
+    if (reloadOnClose) window.location.reload();
+  }, delay);
+  feedbackModalCloseTimers.set(modal, timer);
+};
+
+document.querySelectorAll("[data-feedback-modal].is-visible:not([hidden])").forEach((modal) => {
+  document.body.classList.add("has-feedback-modal");
+  scheduleFeedbackAutoDismiss(modal);
+});
 
 document.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
+
+  const modal = event.target.closest("[data-feedback-modal]");
+  if (modal && (event.target.closest("[data-feedback-close]") || event.target.matches("[data-feedback-backdrop]"))) {
+    closeFeedbackModal(modal);
+    return;
+  }
 
   const closeButton = event.target.closest("[data-dismiss-alert]");
   const alert = closeButton?.closest("[data-dismissible-alert]");
@@ -24,6 +288,15 @@ document.addEventListener("click", (event) => {
   }, delay);
   dismissibleAlertTimers.set(alert, timer);
 });
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  const openModals = document.querySelectorAll("[data-feedback-modal].is-visible:not([hidden])");
+  const modal = openModals[openModals.length - 1];
+  if (modal) closeFeedbackModal(modal);
+});
+
+syncFeedbackModalScrollLock();
 
 Alpine.data("reviewModal", (reservationId) => ({
   reservationId,
@@ -704,12 +977,21 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
     }
 
     feedbackMessage.textContent = message || "";
-    feedback.hidden = !message;
-    feedback.classList.remove("is-closing");
     feedback.dataset.alertType = state === "success" ? "success" : state === "error" ? "error" : "info";
-    feedback.setAttribute("role", state === "error" ? "alert" : "status");
-    feedback.classList.toggle("is-success", state === "success");
-    feedback.classList.toggle("is-error", state === "error");
+    feedback.dataset.autoDismiss = state === "success" ? "2200" : "3200";
+    feedback.setAttribute("role", state === "error" ? "alertdialog" : "dialog");
+    const title = feedback.querySelector("[data-feedback-title]");
+    const titleKey = state === "success"
+      ? "messageTitleSuccess"
+      : state === "error"
+        ? "messageTitleError"
+        : "messageTitleInfo";
+    if (title && messages[titleKey]) title.textContent = messages[titleKey];
+    if (message) {
+      showFeedbackModal(feedback);
+    } else {
+      closeFeedbackModal(feedback);
+    }
   };
 
   const syncStatus = async (callbackResult = null) => {
@@ -766,14 +1048,17 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
       setFeedback(messages.messageLoading, "info");
 
       try {
-        const response = await fetch(checkout.dataset.tokenUrl, {
-          method: "POST",
-          headers: {
-            "Accept": "application/json",
-            "X-Requested-With": "XMLHttpRequest",
-            "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.content || "",
-          },
-        });
+        const [response] = await Promise.all([
+          fetch(checkout.dataset.tokenUrl, {
+            method: "POST",
+            headers: {
+              "Accept": "application/json",
+              "X-Requested-With": "XMLHttpRequest",
+              "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.content || "",
+            },
+          }),
+          loadMidtransSnap(checkout.dataset.snapJsUrl, checkout.dataset.clientKey),
+        ]);
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok || !data.token) {
@@ -790,12 +1075,6 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
           if (expiryCopy && data.expires_at_label && messages.messageExpiryTemplate) {
             expiryCopy.textContent = messages.messageExpiryTemplate.replace("__DATE__", data.expires_at_label);
           }
-        }
-
-        if (typeof window.snap?.pay !== "function") {
-          setFeedback(messages.messageSnapUnavailable, "error");
-          setButtonsDisabled(false);
-          return;
         }
 
         window.snap.pay(data.token, {
@@ -822,7 +1101,10 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
         });
       } catch (error) {
         console.error("Could not initialize Midtrans Snap checkout.", error);
-        setFeedback(messages.messageTokenError, "error");
+        setFeedback(
+          error?.name === "MidtransSnapLoadError" ? messages.messageSnapUnavailable : messages.messageTokenError,
+          "error",
+        );
         setButtonsDisabled(false);
       }
     });

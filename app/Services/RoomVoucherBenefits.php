@@ -9,7 +9,7 @@ class RoomVoucherBenefits
 {
     public function forRoom(Room $room): array
     {
-        $room->loadMissing('hotel.facilities');
+        $room->loadMissing('hotel:id,name,slug');
 
         $configuredBenefits = config(
             'room_voucher_benefits.'.$room->hotel->slug.'.'.Str::slug($room->name),
@@ -20,6 +20,7 @@ class RoomVoucherBenefits
             return [];
         }
 
+        $room->loadMissing('hotel.facilities');
         $specialFacilities = $room->hotel->facilities
             ->filter(fn ($facility): bool => filled($facility->badge))
             ->map(fn ($facility): array => [

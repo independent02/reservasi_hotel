@@ -9,8 +9,10 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="auth-page @yield('bodyClass')">
-    @php($isAccountPage = request()->routeIs('login', 'admin.login', 'register', 'password.request', 'account.password.edit'))
-    @php($isAdminPage = request()->routeIs('admin.dashboard', 'admin.payment-reviews.index'))
+    @php
+        $isAccountPage = request()->routeIs('login', 'admin.login', 'register', 'password.request', 'account.password.edit');
+        $isAdminPage = request()->routeIs('admin.dashboard', 'admin.payment-reviews.index');
+    @endphp
     @unless (request()->routeIs('reservations.index', 'reservations.create', 'reservations.guest', 'reservations.show', 'rooms.show', 'hotels.reviews.show') || $isAccountPage || $isAdminPage)
         <x-preferences-controls variant="floating" />
     @endunless
@@ -66,37 +68,12 @@
         @endif
     @endif
 
-    <main class="auth-main @yield('mainClass')">
+    <main class="auth-main @yield('mainClass')" data-page-content>
         <section class="auth-card card @yield('cardClass')">
             @yield('cardIntro')
             <span class="kicker">@yield('eyebrow')</span>
             <h1 class="title">@yield('heading')</h1>
             <p class="auth-intro">@yield('intro')</p>
-
-            @if (session('status'))
-                <x-dismissible-alert
-                    :type="session('alert_type')"
-                    :class="session('alert_type') === 'error' ? 'auth-error' : (session('alert_type') === 'info' ? 'auth-info' : 'auth-success')"
-                    role="status"
-                >{{ session('status') }}</x-dismissible-alert>
-            @endif
-            @if (session('warning'))
-                <x-dismissible-alert class="auth-error" role="alert">{{ session('warning') }}</x-dismissible-alert>
-            @endif
-            @if ($errors->any())
-                <x-dismissible-alert class="auth-error" role="alert">
-                    @if ($errors->has('payment'))
-                        <p>{{ __('Pembayaran belum berhasil. Periksa konfigurasi pembayaran berikut.') }}</p>
-                    @else
-                        <p>{{ __('Periksa kembali data yang Anda masukkan.') }}</p>
-                    @endif
-                    <ul>
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </x-dismissible-alert>
-            @endif
 
             @yield('form')
 
@@ -105,6 +82,40 @@
             @endunless
         </section>
     </main>
+    @if (request()->routeIs('reservations.index'))
+        <x-page-skeleton variant="reservations" />
+    @elseif (request()->routeIs('reservations.show', 'reservations.create', 'reservations.guest', 'rooms.show'))
+        <x-page-skeleton variant="detail" />
+    @elseif (request()->routeIs('admin.dashboard', 'admin.payment-reviews.index'))
+        <x-page-skeleton variant="admin" />
+    @endif
+    @if (session('status') || session('warning') || $errors->any())
+        @php
+            $feedbackType = $errors->any() || session('warning')
+                ? 'error'
+                : (session('alert_type') ?? 'success');
+        @endphp
+        <x-feedback-modal :type="$feedbackType">
+            @if (session('status'))
+                <p>{{ session('status') }}</p>
+            @endif
+            @if (session('warning'))
+                <p>{{ session('warning') }}</p>
+            @endif
+            @if ($errors->any())
+                @if ($errors->has('payment'))
+                    <p>{{ __('Pembayaran belum berhasil. Periksa konfigurasi pembayaran berikut.') }}</p>
+                @else
+                    <p>{{ __('Periksa kembali data yang Anda masukkan.') }}</p>
+                @endif
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            @endif
+        </x-feedback-modal>
+    @endif
     @include('partials.help')
 </body>
 </html>

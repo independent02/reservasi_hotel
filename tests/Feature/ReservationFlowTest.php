@@ -314,7 +314,8 @@ class ReservationFlowTest extends TestCase
             ->get(route('reservations.show', $reservation))
             ->assertOk()
             ->assertSee('Bukti transfer diterima')
-            ->assertSee('data-dismissible-alert', false)
+            ->assertSee('data-feedback-modal', false)
+            ->assertSee('role="dialog"', false)
             ->assertSee('data-dismiss-alert', false)
             ->assertSee('Menunggu Verifikasi Admin')
             ->assertSee('flow-card');
@@ -343,7 +344,8 @@ class ReservationFlowTest extends TestCase
             ->get(route('reservations.show', $reservation))
             ->assertOk()
             ->assertSee('Booking Berhasil!')
-            ->assertSee('data-dismissible-alert', false)
+            ->assertSee('data-feedback-modal', false)
+            ->assertSee('feedback-modal-icon', false)
             ->assertSee('aria-label="Tutup notifikasi"', false)
             ->assertSee($reservation->voucher_code)
             ->assertDontSee('Lihat Pesanan Saya');
@@ -356,6 +358,25 @@ class ReservationFlowTest extends TestCase
             ->assertSee('Sajian makanan lezat hidangan resto dan aroma kopi khas Nusantara untuk menemani santai Anda.')
             ->assertSee('Gratis dengan e-voucher')
             ->assertSee('Benefit Rusunawa Hotel untuk tipe kamar Deluxe Valley.');
+    }
+
+    public function test_cancelled_reservation_shows_a_single_close_control_in_failure_modal(): void
+    {
+        $reservation = $this->makeReservation([
+            'status' => 'cancelled',
+            'payment_status' => 'cancelled',
+        ]);
+
+        $response = $this->actingAs($this->user)
+            ->get(route('reservations.show', $reservation))
+            ->assertOk()
+            ->assertSee('data-feedback-modal', false)
+            ->assertSee('data-alert-type="error"', false)
+            ->assertSee('data-auto-dismiss="3200"', false)
+            ->assertSee('Batas waktu pembayaran telah berakhir atau reservasi dibatalkan.')
+            ->assertSee('data-feedback-close', false);
+
+        $this->assertSame(1, substr_count($response->getContent(), 'data-feedback-close'));
     }
 
     public function test_only_admin_role_can_review_private_transfer_proofs(): void
@@ -417,6 +438,7 @@ class ReservationFlowTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.payment-reviews.index'))
             ->assertOk()
+            ->assertSee('data-skeleton-layout="admin"', false)
             ->assertSee('Verifikasi Pembayaran')
             ->assertSee('#'.$waiting->id)
             ->assertSee('#'.$confirmed->id)
@@ -829,6 +851,7 @@ class ReservationFlowTest extends TestCase
 
         $this->actingAs($this->user)->get(route('reservations.index'))
             ->assertOk()
+            ->assertSee('data-skeleton-layout="reservations"', false)
             ->assertSee('Pesanan #'.$active->id)
             ->assertSee('Pesanan #'.$awaitingConfirmation->id)
             ->assertSee('>2</span>', false)
