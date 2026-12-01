@@ -66,6 +66,8 @@ Route::middleware('auth')->group(function (): void {
         ->name('reservations.guest');
     Route::post('/rooms/{room}/reserve', [ReservationController::class, 'store'])->name('reservations.store');
     Route::get('/my-reservations', [ReservationController::class, 'index'])->name('reservations.index');
+    Route::get('/midtrans/finish', [MidtransPaymentController::class, 'finish'])
+        ->name('midtrans.finish');
     Route::delete('/bookings/{reservation}/cancel', [BookingCancellationController::class, 'destroy'])
         ->name('bookings.cancel');
     Route::post('/reservations/{reservation}/reviews', [HotelReviewController::class, 'store'])

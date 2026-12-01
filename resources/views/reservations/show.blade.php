@@ -79,6 +79,7 @@
             data-snap-checkout
             data-token-url="{{ route('reservations.payment.token', $reservation) }}"
             data-status-url="{{ route('reservations.payment.status', $reservation) }}"
+            data-order-id="{{ $reservation->midtrans_order_id }}"
             data-snap-js-url="{{ $snapJsUrl }}"
             data-client-key="{{ $clientKey }}"
             data-message-loading="{{ __('Sedang menyiapkan pembayaran...') }}"

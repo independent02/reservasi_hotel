@@ -74,6 +74,7 @@ class MidtransPaymentTest extends TestCase
         $orderId = $response->json('order_id');
         $this->assertStringStartsWith('STV-'.$reservation->id.'-', $orderId);
         $this->assertSame($orderId, $captured['transaction_details']['order_id']);
+        $this->assertSame(route('midtrans.finish', [], true), $captured['callbacks']['finish']);
 
         $reservation->refresh();
         $this->assertSame('snap-token-abc', $reservation->snap_token);
@@ -96,6 +97,36 @@ class MidtransPaymentTest extends TestCase
         $this->postJson(route('reservations.payment.token', $reservation))
             ->assertOk()
             ->assertJsonPath('token', 'snap-token-abc');
+    }
+
+    public function test_midtrans_finish_redirects_to_the_matching_reservation(): void
+    {
+        $reservation = $this->makeMidtransReservation();
+
+        $this->actingAs($this->user)
+            ->get(route('midtrans.finish', [
+                'order_id' => $reservation->midtrans_order_id,
+                'status_code' => '200',
+            ]))
+            ->assertRedirect(route('reservations.show', [
+                'reservation' => $reservation,
+                'order_id' => $reservation->midtrans_order_id,
+            ]));
+    }
+
+    public function test_midtrans_finish_does_not_expose_another_users_reservation(): void
+    {
+        $otherUser = User::create([
+            'name' => 'Other Guest',
+            'email' => 'other@example.com',
+            'password' => 'safe-password-123',
+        ]);
+        $reservation = $this->makeMidtransReservation(['user_id' => $otherUser->id]);
+
+        $this->actingAs($this->user)
+            ->get(route('midtrans.finish', ['order_id' => $reservation->midtrans_order_id]))
+            ->assertRedirect(route('reservations.index'))
+            ->assertSessionHas('warning', 'Pesanan tidak ditemukan.');
     }
 
     public function test_gateway_failure_statuses_keep_reservations_retryable_until_the_deadline(): void
@@ -248,6 +279,7 @@ class MidtransPaymentTest extends TestCase
             ->get(route('reservations.show', $reservation))
             ->assertOk()
             ->assertSee('data-snap-js-url="https://app.sandbox.midtrans.com/snap/snap.js"', false)
+            ->assertSee('data-order-id="'.$reservation->midtrans_order_id.'"', false)
             ->assertDontSee('<script id="midtrans-snap-js"', false)
             ->assertSee('data-skeleton-layout="detail"', false)
             ->assertSee('data-client-key="test-client-key"', false)

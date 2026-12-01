@@ -1148,6 +1148,22 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
       setButtonsDisabled(false);
     }
   });
+
+  const returnOrderId = new URLSearchParams(window.location.search).get("order_id");
+  if (returnOrderId && returnOrderId === checkout.dataset.orderId) {
+    const finishUrl = new URL(window.location.href);
+    ["order_id", "status_code", "transaction_status", "payment_type"].forEach((key) => {
+      finishUrl.searchParams.delete(key);
+    });
+    window.history.replaceState(
+      null,
+      "",
+      `${finishUrl.pathname}${finishUrl.search}${finishUrl.hash}`,
+    );
+    setButtonsDisabled(true);
+    setFeedback(messages.messageStatusLoading, "info");
+    void syncStatus().finally(() => setButtonsDisabled(false));
+  }
 });
 
 const bookingDeleteDialog = document.querySelector("[data-booking-delete-dialog]");

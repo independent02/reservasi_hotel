@@ -7,6 +7,7 @@ use App\Models\Reservation;
 use App\Services\MidtransPaymentStatusUpdater;
 use App\Services\ReservationConfirmationService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -18,6 +19,29 @@ class MidtransPaymentController
     private const MINIMUM_TRANSACTION_EXPIRY_MINUTES = 5;
 
     private const DEFAULT_TRANSACTION_EXPIRY_MINUTES = 30;
+
+    public function finish(Request $request): RedirectResponse
+    {
+        $orderId = $request->query('order_id');
+        if (! is_string($orderId) || $orderId === '') {
+            return redirect()->route('reservations.index')
+                ->with('warning', __('Pesanan tidak ditemukan.'));
+        }
+
+        $reservation = $request->user()->reservations()
+            ->where('midtrans_order_id', $orderId)
+            ->first();
+
+        if (! $reservation) {
+            return redirect()->route('reservations.index')
+                ->with('warning', __('Pesanan tidak ditemukan.'));
+        }
+
+        return redirect()->route('reservations.show', [
+            'reservation' => $reservation,
+            'order_id' => $orderId,
+        ]);
+    }
 
     public function token(Request $request, Reservation $reservation, MidtransGateway $gateway): JsonResponse
     {
@@ -227,6 +251,9 @@ class MidtransPaymentController
             'transaction_details' => [
                 'order_id' => $this->makeOrderId($reservation),
                 'gross_amount' => $grossAmount,
+            ],
+            'callbacks' => [
+                'finish' => route('midtrans.finish', [], true),
             ],
             'item_details' => [[
                 'id' => 'reservation-'.$reservation->id,
