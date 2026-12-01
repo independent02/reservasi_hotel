@@ -424,6 +424,41 @@ class MidtransPaymentTest extends TestCase
         $this->assertSame('manual', $legacy->fresh()->payment_gateway);
     }
 
+    public function test_admin_payment_table_shows_delete_action_for_every_booking_and_disables_active_midtrans(): void
+    {
+        $manual = $this->makeReservation(['guest_name' => 'Tamu Manual']);
+        $midtrans = $this->makeMidtransReservation([
+            'guest_name' => 'Tamu Midtrans',
+            'transaction_status' => 'pending',
+        ]);
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => 'safe-password-123',
+            'role' => 'admin',
+        ]);
+
+        $html = $this->actingAs($admin)
+            ->get(route('admin.payment-reviews.index'))
+            ->assertOk()
+            ->assertSee(route('admin.payment-reviews.destroy', $manual), false)
+            ->assertSee('data-delete-booking', false)
+            ->assertSee('title="Pesanan Midtrans hanya dapat dihapus setelah pembayaran gagal atau dibatalkan."', false)
+            ->assertSee('>Hapus</button>', false)
+            ->getContent();
+
+        $this->assertSame(2, substr_count($html, 'class="payments-action payments-action-delete"'));
+
+        app()->setLocale('en');
+        $this->get(route('admin.payment-reviews.index'))
+            ->assertOk()
+            ->assertSee('Midtrans bookings can only be deleted after the payment fails or is cancelled.');
+
+        $this->delete(route('admin.payment-reviews.destroy', $midtrans))
+            ->assertSessionHasErrors('decision');
+        $this->assertDatabaseHas('reservations', ['id' => $midtrans->id]);
+    }
+
     private function makeReservation(array $attributes = []): Reservation
     {
         $room = $this->hotel->rooms()->firstOrFail();

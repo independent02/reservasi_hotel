@@ -495,7 +495,7 @@
     "Pembayaran tidak dapat disiapkan. Silakan coba lagi.": "Payment could not be prepared. Please try again.",
     "Metode pembayaran Midtrans dikonfirmasi otomatis dan tidak memerlukan bukti transfer.": "Midtrans payments are confirmed automatically and do not require a transfer receipt.",
     "Pembayaran Midtrans diverifikasi otomatis oleh gateway dan tidak dapat disetujui manual.": "Midtrans payments are verified automatically by the gateway and cannot be approved manually.",
-    "Pesanan Midtrans hanya dapat dihapus setelah status transaksi final.": "Midtrans bookings can only be deleted after the transaction reaches a final status.",
+    "Pesanan Midtrans hanya dapat dihapus setelah pembayaran gagal atau dibatalkan.": "Midtrans bookings can only be deleted after the payment fails or is cancelled.",
     "Pembayaran Midtrans belum dikonfigurasi.": "Midtrans payment is not configured.",
     "Pembayaran Midtrans gagal disiapkan. Silakan coba lagi.": "Midtrans payment could not be prepared. Please try again.",
     "Notifikasi Midtrans belum dikonfigurasi.": "Midtrans notification is not configured.",

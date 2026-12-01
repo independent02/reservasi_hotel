@@ -781,6 +781,13 @@
                                                     @method('DELETE')
                                                     <button class="payments-action payments-action-delete" type="submit">{{ __('Hapus') }}</button>
                                                 </form>
+                                            @else
+                                                <button
+                                                    class="payments-action payments-action-delete"
+                                                    type="button"
+                                                    disabled
+                                                    title="{{ __('Pesanan Midtrans hanya dapat dihapus setelah pembayaran gagal atau dibatalkan.') }}"
+                                                >{{ __('Hapus') }}</button>
                                             @endif
                                         </div>
                                     </td>

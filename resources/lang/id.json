@@ -391,7 +391,7 @@
     "Pembayaran tidak dapat disiapkan. Silakan coba lagi.": "Pembayaran tidak dapat disiapkan. Silakan coba lagi.",
     "Metode pembayaran Midtrans dikonfirmasi otomatis dan tidak memerlukan bukti transfer.": "Metode pembayaran Midtrans dikonfirmasi otomatis dan tidak memerlukan bukti transfer.",
     "Pembayaran Midtrans diverifikasi otomatis oleh gateway dan tidak dapat disetujui manual.": "Pembayaran Midtrans diverifikasi otomatis oleh gateway dan tidak dapat disetujui manual.",
-    "Pesanan Midtrans hanya dapat dihapus setelah status transaksi final.": "Pesanan Midtrans hanya dapat dihapus setelah status transaksi final.",
+    "Pesanan Midtrans hanya dapat dihapus setelah pembayaran gagal atau dibatalkan.": "Pesanan Midtrans hanya dapat dihapus setelah pembayaran gagal atau dibatalkan.",
     "Pembayaran Midtrans belum dikonfigurasi.": "Pembayaran Midtrans belum dikonfigurasi.",
     "Pembayaran Midtrans gagal disiapkan. Silakan coba lagi.": "Pembayaran Midtrans gagal disiapkan. Silakan coba lagi.",
     "Notifikasi Midtrans belum dikonfigurasi.": "Notifikasi Midtrans belum dikonfigurasi.",

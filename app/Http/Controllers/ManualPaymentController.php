@@ -259,7 +259,7 @@ class ManualPaymentController
                 && ! $locked->hasFailedMidtransPayment()
                 && $locked->payment_status !== 'cancelled') {
                 throw ValidationException::withMessages([
-                    'decision' => __('Pesanan Midtrans hanya dapat dihapus setelah status transaksi final.'),
+                    'decision' => __('Pesanan Midtrans hanya dapat dihapus setelah pembayaran gagal atau dibatalkan.'),
                 ]);
             }
 
