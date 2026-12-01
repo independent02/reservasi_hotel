@@ -74,13 +74,13 @@
             <p class="auth-intro">@yield('intro')</p>
 
             @if (session('status'))
-                <div class="auth-success" role="status">{{ session('status') }}</div>
+                <x-dismissible-alert class="auth-success" role="status">{{ session('status') }}</x-dismissible-alert>
             @endif
             @if (session('warning'))
-                <div class="auth-error" role="alert">{{ session('warning') }}</div>
+                <x-dismissible-alert class="auth-error" role="alert">{{ session('warning') }}</x-dismissible-alert>
             @endif
             @if ($errors->any())
-                <div class="auth-error" role="alert">
+                <x-dismissible-alert class="auth-error" role="alert">
                     @if ($errors->has('payment'))
                         <p>{{ __('Pembayaran belum berhasil. Periksa konfigurasi pembayaran berikut.') }}</p>
                     @else
@@ -91,7 +91,7 @@
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
-                </div>
+                </x-dismissible-alert>
             @endif
 
             @yield('form')

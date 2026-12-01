@@ -23,11 +23,15 @@
 
     @if ($reservation->status === 'confirmed')
         <section class="booking-success" role="status">
-            <span class="booking-success-mark" aria-hidden="true">
-                <svg viewBox="0 0 24 24" focusable="false"><path d="m5 12 4.5 4.5L19 7" /></svg>
-            </span>
-            <h2>{{ __('Booking Berhasil!') }}</h2>
-            <p>{{ __('Pembayaran telah diverifikasi. Simpan kode booking ini untuk kebutuhan check-in.') }}</p>
+            <x-dismissible-alert class="booking-success-notice" role="status">
+                <span class="booking-success-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false"><path d="m5 12 4.5 4.5L19 7" /></svg>
+                </span>
+                <div>
+                    <h2>{{ __('Booking Berhasil!') }}</h2>
+                    <p>{{ __('Pembayaran telah diverifikasi. Simpan kode booking ini untuk kebutuhan check-in.') }}</p>
+                </div>
+            </x-dismissible-alert>
 
             <article class="booking-ticket">
                 <header class="booking-ticket-header">
@@ -57,16 +61,18 @@
             </div>
         </section>
     @elseif (in_array($reservation->status, ['expired', 'cancelled'], true) || $reservation->payment_status === 'cancelled')
-        <div class="auth-error" role="alert">{{ __('Batas waktu pembayaran telah berakhir atau reservasi dibatalkan. Silakan buat reservasi baru.') }}</div>
+        <x-dismissible-alert class="auth-error" role="alert">
+            {{ __('Batas waktu pembayaran telah berakhir atau reservasi dibatalkan. Silakan buat reservasi baru.') }}
+        </x-dismissible-alert>
     @elseif ($reservation->payment_status === 'waiting_confirmation')
         <section class="payment-waiting flow-card">
-            <div class="payment-waiting-banner" role="status">
+            <x-dismissible-alert class="payment-waiting-banner" role="status">
                 <span class="payment-waiting-icon" aria-hidden="true">✓</span>
                 <div>
                     <h2>{{ __('Bukti transfer diterima') }}</h2>
                     <p>{{ __('Pesanan menunggu verifikasi admin. Status akan diperbarui setelah pembayaran selesai diperiksa.') }}</p>
                 </div>
-            </div>
+            </x-dismissible-alert>
             <dl class="payment-waiting-summary">
                 <div><dt>{{ __('Status pembayaran') }}</dt><dd>{{ __('Menunggu Verifikasi Admin') }}</dd></div>
                 <div><dt>{{ __('Bank/metode tujuan') }}</dt><dd>{{ $reservation->destination_bank }}</dd></div>
@@ -136,7 +142,9 @@
                     <button class="button soft full-button" type="button" data-snap-status>
                         {{ __('Cek status pesanan') }}
                     </button>
-                    <p class="snap-checkout-feedback" aria-live="polite" data-snap-feedback></p>
+                    <x-dismissible-alert class="snap-checkout-feedback" role="status" aria-live="polite" data-snap-feedback hidden>
+                        <span data-snap-feedback-message></span>
+                    </x-dismissible-alert>
                 </section>
             </div>
         </section>
@@ -258,9 +266,9 @@
                     </div>
 
                     @if ($enabledMethods->isEmpty())
-                        <div class="auth-error" role="status">
+                        <x-dismissible-alert class="auth-error" role="status">
                             {{ __('Metode pembayaran belum tersedia. Admin perlu mengisi nomor/ID penerima dan nama pemilik untuk setiap metode di file .env.') }}
-                        </div>
+                        </x-dismissible-alert>
                     @endif
 
                 </section>

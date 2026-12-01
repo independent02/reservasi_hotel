@@ -617,16 +617,16 @@
             </section>
 
             @if (session('status'))
-                <div class="payments-flash" role="status">{{ __(session('status')) }}</div>
+                <x-dismissible-alert class="payments-flash" role="status">{{ __(session('status')) }}</x-dismissible-alert>
             @endif
             @if (session('warning'))
-                <div class="payments-flash payments-flash-warning" role="alert">{{ __(session('warning')) }}</div>
+                <x-dismissible-alert class="payments-flash payments-flash-warning" role="alert">{{ __(session('warning')) }}</x-dismissible-alert>
             @endif
             @if ($errors->any())
-                <div class="payments-errors" role="alert">
+                <x-dismissible-alert class="payments-errors" role="alert">
                     <strong>{{ __('Periksa kembali tindakan yang Anda pilih.') }}</strong>
                     <ul>@foreach ($errors->all() as $error)<li>{{ __($error) }}</li>@endforeach</ul>
-                </div>
+                </x-dismissible-alert>
             @endif
 
             <section class="payments-filter-panel" aria-label="{{ __('Pencarian dan filter pesanan') }}">

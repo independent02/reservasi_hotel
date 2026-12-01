@@ -137,6 +137,9 @@ class MidtransPaymentTest extends TestCase
             ->assertSee('https://app.sandbox.midtrans.com/snap/snap.js')
             ->assertSee('data-client-key="test-client-key"', false)
             ->assertSee('Lanjutkan Pembayaran')
+            ->assertSee('data-snap-feedback', false)
+            ->assertSee('data-snap-feedback-message', false)
+            ->assertSee('data-dismiss-alert', false)
             ->assertSee('Cek status pesanan');
 
         app()->setLocale('en');

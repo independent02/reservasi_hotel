@@ -12,12 +12,6 @@
     @if (auth()->user()->role === 'admin')
         <p><a class="button soft" href="{{ route('admin.dashboard') }}">{{ __('Buka dashboard admin') }}</a></p>
     @endif
-    @if (session('status'))
-        <div class="auth-success booking-flash" role="status">{{ session('status') }}</div>
-    @endif
-    @if (session('warning'))
-        <div class="auth-error booking-flash" role="alert">{{ session('warning') }}</div>
-    @endif
     <nav class="booking-tabs" aria-label="{{ __('Filter pesanan') }}">
         @foreach ($tabs as $tabKey => $tab)
             <a
@@ -33,9 +27,9 @@
         @endforeach
     </nav>
     @if ($activeTab === 'completed')
-        <div class="auth-success booking-flash" role="status">
+        <x-dismissible-alert class="auth-success booking-flash" role="status">
             {{ __('Pesanan di tab ini sudah lunas dan terkonfirmasi.') }}
-        </div>
+        </x-dismissible-alert>
     @endif
 
     <section class="booking-list" aria-label="{{ __('Daftar pesanan') }}">

@@ -309,6 +309,8 @@ class ReservationFlowTest extends TestCase
             ->get(route('reservations.show', $reservation))
             ->assertOk()
             ->assertSee('Bukti transfer diterima')
+            ->assertSee('data-dismissible-alert', false)
+            ->assertSee('data-dismiss-alert', false)
             ->assertSee('Menunggu Verifikasi Admin')
             ->assertSee('flow-card');
 
@@ -336,6 +338,8 @@ class ReservationFlowTest extends TestCase
             ->get(route('reservations.show', $reservation))
             ->assertOk()
             ->assertSee('Booking Berhasil!')
+            ->assertSee('data-dismissible-alert', false)
+            ->assertSee('aria-label="Tutup notifikasi"', false)
             ->assertSee($reservation->voucher_code)
             ->assertDontSee('Lihat Pesanan Saya');
 
@@ -493,6 +497,11 @@ class ReservationFlowTest extends TestCase
 
         $this->assertDatabaseMissing('reservations', ['id' => $reservation->id]);
         $this->assertFalse($proofDisk->exists('proofs/remove-me.jpg'));
+
+        $this->get(route('admin.payment-reviews.index'))
+            ->assertOk()
+            ->assertSee('Pesanan berhasil dihapus.')
+            ->assertSee('aria-label="Tutup notifikasi"', false);
     }
 
     public function test_payment_page_lists_bank_and_ewallet_methods_but_marks_unconfigured_destinations_unavailable(): void
@@ -858,6 +867,26 @@ class ReservationFlowTest extends TestCase
             ->assertSee('>0</span>', false)
             ->assertSee('Pesanan di tab ini akan muncul di sini.')
             ->assertSee('Mulai Cari Kamar');
+    }
+
+    public function test_cancelled_payment_and_session_flash_alerts_can_be_dismissed(): void
+    {
+        $cancelled = $this->makeReservation([
+            'status' => 'cancelled',
+            'payment_status' => 'cancelled',
+        ]);
+
+        $this->actingAs($this->user)
+            ->get(route('reservations.show', $cancelled))
+            ->assertOk()
+            ->assertSee('reservasi dibatalkan', false)
+            ->assertSee('data-dismiss-alert', false);
+
+        $this->withSession(['status' => 'Reservasi dibatalkan.'])
+            ->get(route('reservations.index'))
+            ->assertOk()
+            ->assertSee('Reservasi dibatalkan.')
+            ->assertSee('aria-label="Tutup notifikasi"', false);
     }
 
     public function test_completed_tab_includes_paid_confirmed_reservations_before_checkout(): void

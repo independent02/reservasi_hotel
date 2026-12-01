@@ -2,6 +2,14 @@ import Alpine from "alpinejs";
 
 window.Alpine = Alpine;
 
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+
+  const closeButton = event.target.closest("[data-dismiss-alert]");
+  const alert = closeButton?.closest("[data-dismissible-alert]");
+  if (alert) alert.hidden = true;
+});
+
 Alpine.data("reviewModal", (reservationId) => ({
   reservationId,
   open: false,
@@ -672,7 +680,10 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
 
   const setFeedback = (message, state) => {
     if (!feedback) return;
-    feedback.textContent = message || "";
+    const feedbackMessage = feedback.querySelector("[data-snap-feedback-message]");
+    if (!feedbackMessage) return;
+    feedbackMessage.textContent = message || "";
+    feedback.hidden = !message;
     feedback.classList.toggle("is-success", state === "success");
     feedback.classList.toggle("is-error", state === "error");
   };

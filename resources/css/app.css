@@ -704,6 +704,51 @@ img {
   line-height: 1.6;
 }
 
+.dismissible-alert {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.dismissible-alert[hidden] {
+  display: none;
+}
+
+.dismissible-alert-content {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dismissible-alert-close {
+  display: inline-flex;
+  min-width: 2rem;
+  min-height: 2rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  margin: -0.3rem -0.35rem -0.3rem 0.2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: currentColor;
+  font: inherit;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s, opacity 0.15s;
+}
+
+.dismissible-alert-close:hover {
+  background: rgb(15 23 42 / 8%);
+}
+
+.dismissible-alert-close:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .auth-error p {
   margin: 0;
   font-weight: 700;
@@ -1532,6 +1577,39 @@ img {
   justify-items: center;
   gap: 0.75rem;
   text-align: center;
+}
+
+.booking-success-notice {
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border: 1px solid #a7f3d0;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+  color: #065f46;
+  text-align: left;
+}
+
+.booking-success-notice .dismissible-alert-content {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.booking-success-notice .booking-success-mark {
+  flex: 0 0 auto;
+}
+
+.booking-success-notice h2 {
+  margin: 0;
+  color: inherit;
+  font-size: 0.95rem;
+}
+
+.booking-success-notice p {
+  margin: 0.3rem 0 0;
+  color: #047857;
+  font-size: 0.68rem;
+  line-height: 1.6;
 }
 
 .booking-success-mark {
@@ -2620,21 +2698,29 @@ img {
 }
 
 .snap-checkout-feedback {
-  min-height: 1rem;
+  min-height: 2rem;
+  align-items: center;
   margin: .35rem 0 0;
+  padding: .35rem .55rem;
+  border: 1px solid transparent;
+  border-radius: .55rem;
   font-size: .62rem;
   line-height: 1.5;
 }
 
-.snap-checkout-feedback:empty {
+.snap-checkout-feedback[hidden] {
   display: none;
 }
 
 .snap-checkout-feedback.is-success {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
   color: #047857;
 }
 
 .snap-checkout-feedback.is-error {
+  border-color: #fecaca;
+  background: #fef2f2;
   color: #b91c1c;
 }
 
@@ -5796,13 +5882,21 @@ footer {
 
 .payment-waiting-banner {
   display: flex;
-  align-items: flex-start;
-  gap: 0.8rem;
+  align-items: center;
+  justify-content: space-between;
   padding: 1rem;
   border: 1px solid #a7f3d0;
   border-radius: 1rem;
   background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
   color: #065f46;
+}
+
+.payment-waiting-banner .dismissible-alert-content {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: 0.8rem;
 }
 
 .payment-waiting-icon {
@@ -10452,6 +10546,20 @@ html.dark .payment-waiting-banner {
   color: #a7f3d0;
 }
 
+html.dark .booking-success-notice {
+  border-color: #17664e;
+  background: #102c27;
+  color: #a7f3d0;
+}
+
+html.dark .booking-success-notice p {
+  color: #6ee7b7;
+}
+
+html.dark .dismissible-alert-close:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
 html.dark .payment-waiting-banner h2,
 html.dark .payment-waiting-banner p {
   color: #a7f3d0;
@@ -10475,10 +10583,14 @@ html.dark .snap-checkout-points {
 }
 
 html.dark .snap-checkout-feedback.is-success {
+  border-color: #17664e;
+  background: #102c27;
   color: #6ee7b7;
 }
 
 html.dark .snap-checkout-feedback.is-error {
+  border-color: #7f3045;
+  background: #3b1f2a;
   color: #fda4af;
 }
 
