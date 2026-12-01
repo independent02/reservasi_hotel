@@ -89,6 +89,7 @@
             data-message-status-loading="{{ __('Sedang memeriksa status pembayaran...') }}"
             data-message-status-error="{{ __('Status pembayaran tidak dapat diperiksa. Coba lagi nanti.') }}"
             data-message-snap-unavailable="{{ __('Popup pembayaran tidak dapat dibuka. Muat ulang halaman dan coba lagi.') }}"
+            data-message-expiry-template="{{ __('Selesaikan pembayaran sebelum :date WIB.', ['date' => '__DATE__']) }}"
         >
             <div class="payment-layout">
                 <section class="payment-method-panel" aria-labelledby="snap-heading">
@@ -119,7 +120,7 @@
                                 data-payment-countdown
                                 data-payment-expiry="{{ $reservation->expires_at->toIso8601String() }}"
                             >
-                                {{ __('Selesaikan pembayaran sebelum :date WIB.', ['date' => $reservation->expires_at->format('d M Y, H:i')]) }}
+                                <span data-payment-expiry-copy>{{ __('Selesaikan pembayaran sebelum :date WIB.', ['date' => $reservation->expires_at->format('d M Y, H:i')]) }}</span>
                                 <strong data-payment-countdown-time></strong>
                             </p>
                         @endif

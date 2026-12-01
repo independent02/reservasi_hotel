@@ -748,6 +748,15 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
           return;
         }
 
+        const countdown = checkout.querySelector("[data-payment-countdown]");
+        if (countdown && data.expires_at) {
+          countdown.dataset.paymentExpiry = data.expires_at;
+          const expiryCopy = countdown.querySelector("[data-payment-expiry-copy]");
+          if (expiryCopy && data.expires_at_label && messages.messageExpiryTemplate) {
+            expiryCopy.textContent = messages.messageExpiryTemplate.replace("__DATE__", data.expires_at_label);
+          }
+        }
+
         if (typeof window.snap?.pay !== "function") {
           setFeedback(messages.messageSnapUnavailable, "error");
           setButtonsDisabled(false);

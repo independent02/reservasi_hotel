@@ -84,14 +84,47 @@ class MidtransPaymentTest extends TestCase
         $this->assertSame(100000, $captured['transaction_details']['gross_amount']);
         $this->assertSame(1, $captured['item_details'][0]['quantity']);
         $this->assertSame(100000, $captured['item_details'][0]['price']);
+        $this->assertMatchesRegularExpression(
+            '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \+0700$/',
+            $captured['expiry']['start_time'],
+        );
         $this->assertSame('minute', $captured['expiry']['unit']);
-        $this->assertGreaterThan(0, $captured['expiry']['duration']);
+        $this->assertGreaterThanOrEqual(5, $captured['expiry']['duration']);
         $this->assertSame('ayu@example.com', $captured['customer_details']['email']);
         $this->assertArrayNotHasKey('enabled_payments', $captured);
 
         $this->postJson(route('reservations.payment.token', $reservation))
             ->assertOk()
             ->assertJsonPath('token', 'snap-token-abc');
+    }
+
+    public function test_snap_expiry_keeps_a_minimum_payment_window_for_near_expiry_reservations(): void
+    {
+        $reservation = $this->makeMidtransReservation([
+            'snap_token' => null,
+            'expires_at' => now()->addMinutes(2),
+        ]);
+        $gateway = Mockery::mock(MidtransGateway::class);
+        $gateway->shouldReceive('createSnapTransaction')
+            ->once()
+            ->andReturnUsing(function (array $params): object {
+                $this->assertSame(5, $params['expiry']['duration']);
+                $this->assertStringEndsWith('+0700', $params['expiry']['start_time']);
+
+                return (object) ['token' => 'snap-token-minimum-window'];
+            });
+        $this->app->instance(MidtransGateway::class, $gateway);
+
+        $this->actingAs($this->user)
+            ->postJson(route('reservations.payment.token', $reservation))
+            ->assertOk()
+            ->assertJsonPath('token', 'snap-token-minimum-window');
+
+        $this->assertTrue($reservation->fresh()->expires_at->isFuture());
+        $this->assertGreaterThanOrEqual(
+            now()->addMinutes(4)->timestamp,
+            $reservation->fresh()->expires_at->timestamp,
+        );
     }
 
     public function test_midtrans_checkout_renders_snap_popup_and_status_controls_in_both_locales(): void

@@ -15,6 +15,10 @@ use Throwable;
 
 class MidtransPaymentController
 {
+    private const MINIMUM_TRANSACTION_EXPIRY_MINUTES = 5;
+
+    private const DEFAULT_TRANSACTION_EXPIRY_MINUTES = 30;
+
     public function token(Request $request, Reservation $reservation, MidtransGateway $gateway): JsonResponse
     {
         $this->authorizeOwner($request, $reservation);
@@ -180,10 +184,23 @@ class MidtransPaymentController
     private function buildParams(Reservation $reservation): array
     {
         $grossAmount = (int) round((float) $reservation->total_price);
-        $minutes = 30;
-        if ($reservation->expires_at) {
-            $minutes = max(1, (int) ceil(now()->diffInMinutes($reservation->expires_at, false)));
+        $startTime = now('Asia/Jakarta');
+        $minutes = self::DEFAULT_TRANSACTION_EXPIRY_MINUTES;
+        $reservationExpiry = $reservation->expires_at?->copy()->setTimezone('Asia/Jakarta');
+
+        if ($reservationExpiry) {
+            $remainingSeconds = $reservationExpiry->getTimestamp() - $startTime->getTimestamp();
+            $minutes = max(
+                self::MINIMUM_TRANSACTION_EXPIRY_MINUTES,
+                (int) ceil(max(0, $remainingSeconds) / 60),
+            );
+
+            $gatewayExpiry = $startTime->copy()->addMinutes($minutes);
+            if ($reservationExpiry->lessThan($gatewayExpiry)) {
+                $reservation->update(['expires_at' => $gatewayExpiry]);
+            }
         }
+
         $customer = [
             'first_name' => $reservation->guest_name,
             'email' => $reservation->guest_email,
@@ -205,7 +222,7 @@ class MidtransPaymentController
             ]],
             'customer_details' => $customer,
             'expiry' => [
-                'start_time' => now()->format('Y-m-d H:i:s'),
+                'start_time' => $startTime->format('Y-m-d H:i:s O'),
                 'unit' => 'minute',
                 'duration' => $minutes,
             ],
@@ -233,6 +250,8 @@ class MidtransPaymentController
             'order_id' => $reservation->midtrans_order_id,
             'client_key' => config('services.midtrans.client_key'),
             'snap_js_url' => config('services.midtrans.snap_js_url'),
+            'expires_at' => $reservation->expires_at?->toIso8601String(),
+            'expires_at_label' => $reservation->expires_at?->copy()->setTimezone('Asia/Jakarta')->format('d M Y, H:i'),
         ]);
     }
 
