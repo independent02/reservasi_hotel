@@ -50,15 +50,28 @@ class MidtransPaymentController
                 abort(422, __('Pembayaran Midtrans tidak tersedia untuk reservasi ini.'));
             }
 
-            if ($locked->status !== 'pending' || $locked->payment_status !== 'pending') {
-                abort(422, __('Reservasi ini tidak lagi menunggu pembayaran.'));
-            }
-
             if ($locked->expires_at?->isPast()) {
                 abort(422, __('Batas waktu pembayaran telah berakhir. Silakan buat reservasi baru.'));
             }
 
-            if (filled($locked->snap_token) && filled($locked->midtrans_order_id)) {
+            $retryableFailure = $locked->hasFailedMidtransPayment()
+                && $locked->cancelled_at === null
+                && $locked->status !== 'confirmed'
+                && $locked->payment_status !== 'paid';
+            if ($retryableFailure) {
+                $locked->update([
+                    'status' => 'pending',
+                    'payment_status' => 'pending',
+                ]);
+            }
+
+            if ($locked->status !== 'pending' || $locked->payment_status !== 'pending') {
+                abort(422, __('Reservasi ini tidak lagi menunggu pembayaran.'));
+            }
+
+            if (filled($locked->snap_token)
+                && filled($locked->midtrans_order_id)
+                && ! $locked->hasFailedMidtransPayment()) {
                 return $this->tokenResponse($locked);
             }
 
@@ -95,6 +108,7 @@ class MidtransPaymentController
                 'snap_payment_channel' => null,
                 'midtrans_order_id' => $orderId,
                 'transaction_status' => 'pending',
+                'payment_type' => null,
             ]);
 
             return $this->tokenResponse($locked);

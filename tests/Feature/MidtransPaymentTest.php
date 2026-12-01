@@ -98,6 +98,119 @@ class MidtransPaymentTest extends TestCase
             ->assertJsonPath('token', 'snap-token-abc');
     }
 
+    public function test_gateway_failure_statuses_keep_reservations_retryable_until_the_deadline(): void
+    {
+        foreach (['cancel', 'expire', 'deny', 'failure'] as $transactionStatus) {
+            $reservation = $this->makeMidtransReservation();
+
+            $this->postJson(route('midtrans.notification'), $this->notificationPayload(
+                $reservation,
+                ['transaction_status' => $transactionStatus],
+            ))
+                ->assertOk()
+                ->assertJsonPath('status', 'processed');
+
+            $reservation->refresh();
+            $this->assertSame('pending', $reservation->status);
+            $this->assertSame('pending', $reservation->payment_status);
+            $this->assertSame($transactionStatus, $reservation->transaction_status);
+            $this->assertTrue($reservation->hasFailedMidtransPayment());
+            $this->assertNull($reservation->payment_type);
+
+            $this->postJson(route('midtrans.notification'), $this->notificationPayload(
+                $reservation,
+                ['transaction_status' => 'pending'],
+            ))
+                ->assertOk()
+                ->assertJsonPath('status', 'duplicate');
+            $this->assertSame($transactionStatus, $reservation->fresh()->transaction_status);
+        }
+    }
+
+    public function test_failed_snap_transactions_receive_a_fresh_order_and_token_when_retried(): void
+    {
+        $failedStatuses = [
+            'cancel' => 'cancelled',
+            'expire' => 'expired',
+            'deny' => 'cancelled',
+            'failure' => 'cancelled',
+        ];
+        $createdOrderIds = [];
+        $gateway = Mockery::mock(MidtransGateway::class);
+        $gateway->shouldReceive('createSnapTransaction')
+            ->times(count($failedStatuses))
+            ->andReturnUsing(function (array $params) use (&$createdOrderIds): object {
+                $createdOrderIds[] = $params['transaction_details']['order_id'];
+
+                return (object) ['token' => 'fresh-snap-token'];
+            });
+        $this->app->instance(MidtransGateway::class, $gateway);
+
+        foreach ($failedStatuses as $transactionStatus => $reservationStatus) {
+            $reservation = $this->makeMidtransReservation([
+                'status' => $reservationStatus,
+                'payment_status' => 'cancelled',
+                'transaction_status' => $transactionStatus,
+                'payment_type' => 'bank_transfer',
+                'snap_token' => 'stale-snap-token',
+                'midtrans_order_id' => 'STV-FAILED-'.$transactionStatus,
+            ]);
+
+            $this->actingAs($this->user)
+                ->postJson(route('reservations.payment.token', $reservation))
+                ->assertOk()
+                ->assertJsonPath('token', 'fresh-snap-token')
+                ->assertJsonMissing(['order_id' => 'STV-FAILED-'.$transactionStatus]);
+
+            $reservation->refresh();
+            $this->assertSame('pending', $reservation->status);
+            $this->assertSame('pending', $reservation->payment_status);
+            $this->assertSame('pending', $reservation->transaction_status);
+            $this->assertSame('fresh-snap-token', $reservation->snap_token);
+            $this->assertNotSame('STV-FAILED-'.$transactionStatus, $reservation->midtrans_order_id);
+            $this->assertNull($reservation->payment_type);
+        }
+
+        $this->assertCount(count($failedStatuses), array_unique($createdOrderIds));
+    }
+
+    public function test_user_cancelled_reservation_cannot_be_reopened_for_snap_retry(): void
+    {
+        $reservation = $this->makeMidtransReservation([
+            'status' => 'cancelled',
+            'payment_status' => 'cancelled',
+            'transaction_status' => 'cancel',
+            'cancelled_at' => now(),
+        ]);
+        $gateway = Mockery::mock(MidtransGateway::class);
+        $gateway->shouldNotReceive('createSnapTransaction');
+        $this->app->instance(MidtransGateway::class, $gateway);
+
+        $this->actingAs($this->user)
+            ->postJson(route('reservations.payment.token', $reservation))
+            ->assertStatus(422);
+    }
+
+    public function test_failed_snap_transaction_cannot_be_retried_after_the_reservation_deadline(): void
+    {
+        $reservation = $this->makeMidtransReservation([
+            'status' => 'cancelled',
+            'payment_status' => 'cancelled',
+            'transaction_status' => 'cancel',
+            'expires_at' => now()->subMinute(),
+        ]);
+        $gateway = Mockery::mock(MidtransGateway::class);
+        $gateway->shouldNotReceive('createSnapTransaction');
+        $this->app->instance(MidtransGateway::class, $gateway);
+
+        $this->actingAs($this->user)
+            ->postJson(route('reservations.payment.token', $reservation))
+            ->assertStatus(422);
+
+        $this->assertSame('cancelled', $reservation->fresh()->status);
+        $this->assertSame('cancelled', $reservation->fresh()->payment_status);
+    }
+
     public function test_snap_expiry_keeps_a_minimum_payment_window_for_near_expiry_reservations(): void
     {
         $reservation = $this->makeMidtransReservation([

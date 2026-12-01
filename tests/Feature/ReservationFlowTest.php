@@ -854,7 +854,7 @@ class ReservationFlowTest extends TestCase
             ->assertSee('data-skeleton-layout="reservations"', false)
             ->assertSee('Pesanan #'.$active->id)
             ->assertSee('Pesanan #'.$awaitingConfirmation->id)
-            ->assertSee('>2</span>', false)
+            ->assertSee('Pesanan #'.$failed->id)
             ->assertSee('>3</span>', false)
             ->assertDontSee('data-booking-delete-trigger', false)
             ->assertDontSee('HTL-DONE-1');
@@ -880,7 +880,7 @@ class ReservationFlowTest extends TestCase
         $this->get(route('reservations.index', ['tab' => 'cancelled']))
             ->assertOk()
             ->assertSee('Pesanan #'.$cancelled->id)
-            ->assertSee('Pesanan #'.$failed->id)
+            ->assertDontSee('Pesanan #'.$failed->id)
             ->assertSee('data-booking-delete-trigger', false)
             ->assertSee('booking-delete-dialog', false);
     }

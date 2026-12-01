@@ -79,7 +79,7 @@ class Reservation extends Model
 
     public function hasFailedMidtransPayment(): bool
     {
-        return in_array($this->transaction_status, ['expire', 'cancel', 'deny'], true);
+        return in_array($this->transaction_status, ['expire', 'cancel', 'deny', 'failure'], true);
     }
 
     public function hasCheckedOut(): bool

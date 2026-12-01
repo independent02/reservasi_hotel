@@ -958,6 +958,7 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
   const payButtons = checkout.querySelectorAll("[data-snap-pay]");
   const statusButton = checkout.querySelector("[data-snap-status]");
   const paymentType = checkout.querySelector("[data-midtrans-payment-type]");
+  let pendingPaymentStatusSync = null;
 
   const setButtonsDisabled = (disabled) => {
     payButtons.forEach((item) => {
@@ -994,7 +995,7 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
     }
   };
 
-  const syncStatus = async (callbackResult = null) => {
+  const syncStatus = async (callbackResult = null, showFeedback = true) => {
     let response;
     let data;
     try {
@@ -1009,17 +1010,23 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
       data = await response.json().catch(() => ({}));
     } catch (error) {
       console.error("Could not synchronize Midtrans payment status.", error);
-      setFeedback(messages.messageStatusError, "error");
+      if (showFeedback) setFeedback(messages.messageStatusError, "error");
       return false;
     }
 
     if (!response.ok) {
-      setFeedback(data.message || messages.messageStatusError, "error");
+      if (showFeedback) setFeedback(data.message || messages.messageStatusError, "error");
       return false;
     }
 
     const method = data.payment_type || callbackResult?.payment_type;
-    if (paymentType && method) paymentType.textContent = method;
+    if (paymentType) {
+      if (["cancel", "expire", "deny", "failure"].includes(data.transaction_status)) {
+        paymentType.textContent = "—";
+      } else if (method) {
+        paymentType.textContent = method;
+      }
+    }
 
     if (data.payment_status === "paid" || data.reservation_status === "confirmed") {
       setFeedback(messages.messageSuccess, "success");
@@ -1028,17 +1035,17 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
     }
 
     if (data.payment_status === "pending") {
-      setFeedback(messages.messagePending, "info");
+      if (showFeedback) setFeedback(messages.messagePending, "info");
       return true;
     }
 
     if (data.payment_status === "cancelled") {
-      setFeedback(messages.messageError, "error");
+      if (showFeedback) setFeedback(messages.messageError, "error");
       window.location.reload();
       return true;
     }
 
-    setFeedback(data.message || messages.messageStatusError, "info");
+    if (showFeedback) setFeedback(data.message || messages.messageStatusError, "info");
     return true;
   };
 
@@ -1048,6 +1055,7 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
       setFeedback(messages.messageLoading, "info");
 
       try {
+        if (pendingPaymentStatusSync) await pendingPaymentStatusSync;
         const [response] = await Promise.all([
           fetch(checkout.dataset.tokenUrl, {
             method: "POST",
@@ -1092,11 +1100,29 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
           onError: (error) => {
             console.error("Midtrans Snap payment failed.", error);
             setFeedback(messages.messageError, "error");
+            if (paymentType) paymentType.textContent = "—";
             setButtonsDisabled(false);
+            pendingPaymentStatusSync = syncStatus(null, false)
+              .catch((statusError) => {
+                console.error("Could not refresh payment state after a Snap error.", statusError);
+                return false;
+              })
+              .finally(() => {
+                pendingPaymentStatusSync = null;
+              });
           },
           onClose: () => {
-            setFeedback(messages.messageClose, "info");
+            setFeedback(messages.messageClose, "error");
+            if (paymentType) paymentType.textContent = "—";
             setButtonsDisabled(false);
+            pendingPaymentStatusSync = syncStatus(null, false)
+              .catch((statusError) => {
+                console.error("Could not refresh payment state after Snap closed.", statusError);
+                return false;
+              })
+              .finally(() => {
+                pendingPaymentStatusSync = null;
+              });
           },
         });
       } catch (error) {

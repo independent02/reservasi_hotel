@@ -61,11 +61,15 @@ class MidtransPaymentStatusUpdater
             if ($state === 'paid') {
                 $confirmation->confirmPaid($locked, $paymentType, $transactionStatus);
             } elseif ($state === 'failed') {
+                $canRetry = $locked->expires_at === null || $locked->expires_at->isFuture();
                 $locked->update([
-                    'status' => $transactionStatus === 'expire' ? 'expired' : 'cancelled',
-                    'payment_status' => 'cancelled',
+                    'status' => $canRetry
+                        ? 'pending'
+                        : ($transactionStatus === 'expire' ? 'expired' : 'cancelled'),
+                    'payment_status' => $canRetry ? 'pending' : 'cancelled',
                     'transaction_status' => $transactionStatus,
-                    'payment_type' => $paymentType ?? $locked->payment_type,
+                    'payment_type' => $canRetry ? null : ($paymentType ?? $locked->payment_type),
+                    'snap_payment_channel' => $canRetry ? null : $locked->snap_payment_channel,
                 ]);
             } else {
                 $locked->update([
@@ -96,7 +100,7 @@ class MidtransPaymentStatusUpdater
             return 'pending';
         }
 
-        if (in_array($status, ['expire', 'cancel', 'deny'], true)) {
+        if (in_array($status, ['expire', 'cancel', 'deny', 'failure'], true)) {
             return 'failed';
         }
 
@@ -120,6 +124,10 @@ class MidtransPaymentStatusUpdater
 
         if ($reservation->payment_status === 'paid' || $reservation->status === 'confirmed') {
             return self::RANK_PAID;
+        }
+
+        if ($reservation->hasFailedMidtransPayment()) {
+            return self::RANK_FAILED;
         }
 
         if (in_array($reservation->status, ['cancelled', 'expired', 'refunded'], true)

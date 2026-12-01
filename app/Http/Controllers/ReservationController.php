@@ -523,10 +523,6 @@ class ReservationController
                 ->where(function (Builder $expiry): void {
                     $expiry->whereNull('expires_at')
                         ->orWhere('expires_at', '>=', now());
-                })
-                ->where(function (Builder $transaction): void {
-                    $transaction->whereNull('transaction_status')
-                        ->orWhereNotIn('transaction_status', ['settlement', 'capture', 'expire', 'cancel', 'deny']);
                 }),
             'completed' => $query->whereNotIn('status', ['cancelled', 'expired', 'refunded'])
                 ->where(function (Builder $paid): void {
@@ -540,12 +536,11 @@ class ReservationController
                 })
                 ->where(function (Builder $transaction): void {
                     $transaction->whereNull('transaction_status')
-                        ->orWhereNotIn('transaction_status', ['expire', 'cancel', 'deny']);
+                        ->orWhereNotIn('transaction_status', ['expire', 'cancel', 'deny', 'failure']);
                 }),
             'cancelled' => $query->where(function (Builder $query): void {
                 $query->whereIn('status', ['cancelled', 'expired', 'refunded'])
                     ->orWhere('payment_status', 'cancelled')
-                    ->orWhereIn('transaction_status', ['expire', 'cancel', 'deny'])
                     ->orWhere(function (Builder $pending): void {
                         $pending->where('status', 'pending')
                             ->whereNotNull('expires_at')
