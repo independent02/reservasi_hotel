@@ -204,7 +204,6 @@ class MidtransPaymentController
                 'quantity' => 1,
             ]],
             'customer_details' => $customer,
-            'enabled_payments' => $channel === 'qris' ? ['other_qris'] : ['bank_transfer'],
             'expiry' => [
                 'start_time' => now()->format('Y-m-d H:i:s'),
                 'unit' => 'minute',
@@ -234,8 +233,15 @@ class MidtransPaymentController
             'order_id' => $reservation->midtrans_order_id,
             'client_key' => config('services.midtrans.client_key'),
             'snap_js_url' => config('services.midtrans.snap_js_url'),
-            'payment_channel' => $reservation->snap_payment_channel,
         ]);
+    }
+
+    private function gatewayError(string $detail, ?string $message = null): JsonResponse
+    {
+        return response()->json([
+            'message' => $message ?? __('Pembayaran Midtrans gagal disiapkan. Silakan coba lagi.'),
+            ...((bool) config('app.debug') ? ['detail' => $detail] : []),
+        ], 502);
     }
 
     private function authorizeOwner(Request $request, Reservation $reservation): void

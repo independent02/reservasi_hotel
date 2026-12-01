@@ -79,12 +79,16 @@
             class="snap-checkout flow-card"
             data-snap-checkout
             data-token-url="{{ route('reservations.payment.token', $reservation) }}"
+            data-status-url="{{ route('reservations.payment.status', $reservation) }}"
             data-message-loading="{{ __('Sedang menyiapkan pembayaran...') }}"
             data-message-success="{{ __('Pembayaran berhasil. Status pesanan akan diperbarui otomatis.') }}"
             data-message-pending="{{ __('Pembayaran tertunda. Ikuti instruksi di Midtrans untuk menyelesaikannya.') }}"
             data-message-error="{{ __('Pembayaran gagal. Silakan coba lagi.') }}"
             data-message-close="{{ __('Popup pembayaran ditutup. Anda dapat memilih metode pembayaran lagi.') }}"
             data-message-token-error="{{ __('Pembayaran tidak dapat disiapkan. Silakan coba lagi.') }}"
+            data-message-status-loading="{{ __('Sedang memeriksa status pembayaran...') }}"
+            data-message-status-error="{{ __('Status pembayaran tidak dapat diperiksa. Coba lagi nanti.') }}"
+            data-message-snap-unavailable="{{ __('Popup pembayaran tidak dapat dibuka. Muat ulang halaman dan coba lagi.') }}"
         >
             <div class="payment-layout">
                 <section class="payment-method-panel" aria-labelledby="snap-heading">
@@ -103,9 +107,7 @@
                             <div><dt>{{ __('Status pembayaran') }}</dt><dd>{{ __('Menunggu Pembayaran') }}</dd></div>
                             <div><dt>{{ __('Check-in') }}</dt><dd>{{ $reservation->check_in->format('d M Y') }} {{ substr($reservation->check_in_time ?? '14:00', 0, 5) }}</dd></div>
                             <div><dt>{{ __('Check-out') }}</dt><dd>{{ $reservation->check_out->format('d M Y') }} {{ substr($reservation->check_out_time ?? '12:00', 0, 5) }}</dd></div>
-                            @if (filled($reservation->payment_type))
-                                <div><dt>{{ __('Metode pembayaran') }}</dt><dd>{{ $reservation->payment_type }}</dd></div>
-                            @endif
+                            <div><dt>{{ __('Metode pembayaran') }}</dt><dd data-midtrans-payment-type>{{ $reservation->payment_type ?: '—' }}</dd></div>
                             @if (filled($reservation->midtrans_order_id))
                                 <div><dt>{{ __('Nomor pesanan gateway') }}</dt><dd>{{ $reservation->midtrans_order_id }}</dd></div>
                             @endif
@@ -127,18 +129,17 @@
                 <section class="payment-total payment-total-flow">
                     <span>{{ __('Total tagihan') }}</span>
                     <strong>Rp{{ number_format((float) $reservation->total_price, 0, ',', '.') }}</strong>
-                    <button class="button primary full-button" type="button" data-snap-pay data-payment-channel="va">
-                        {{ $reservation->snap_payment_channel === 'va' && filled($reservation->snap_token) ? __('Lanjutkan via Virtual Account') : __('Bayar via Virtual Account') }}
+                    <button class="button primary full-button" type="button" data-snap-pay>
+                        {{ filled($reservation->snap_token) ? __('Lanjutkan Pembayaran') : __('Bayar Sekarang') }}
                     </button>
-                    <button class="button soft full-button" type="button" data-snap-pay data-payment-channel="qris">
-                        {{ $reservation->snap_payment_channel === 'qris' && filled($reservation->snap_token) ? __('Lanjutkan via QRIS') : __('Bayar via QRIS') }}
+                    <button class="button soft full-button" type="button" data-snap-status>
+                        {{ __('Cek status pesanan') }}
                     </button>
-                    <a class="button soft full-button" href="{{ route('reservations.show', $reservation) }}">{{ __('Cek status pesanan') }}</a>
                     <p class="snap-checkout-feedback" aria-live="polite" data-snap-feedback></p>
                 </section>
             </div>
         </section>
-        <script src="{{ $snapJsUrl }}" data-client-key="{{ $clientKey }}"></script>
+        <script id="midtrans-snap-js" src="{{ $snapJsUrl }}" data-client-key="{{ $clientKey }}"></script>
     @else
         @php
             $enabledMethods = collect($paymentMethods)->filter(fn (array $method): bool => $method['enabled']);

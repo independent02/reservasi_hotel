@@ -656,18 +656,18 @@ document.querySelectorAll("[data-copy-selected-payment]").forEach((button) => {
   });
 });
 
-document.querySelectorAll("[data-snap-pay]").forEach((button) => {
-  const checkout = button.closest("[data-snap-checkout]");
-  if (!checkout) return;
-
+document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
   const feedback = checkout.querySelector("[data-snap-feedback]");
   const messages = checkout.dataset;
   const payButtons = checkout.querySelectorAll("[data-snap-pay]");
+  const statusButton = checkout.querySelector("[data-snap-status]");
+  const paymentType = checkout.querySelector("[data-midtrans-payment-type]");
 
   const setButtonsDisabled = (disabled) => {
     payButtons.forEach((item) => {
       item.disabled = disabled;
     });
+    if (statusButton) statusButton.disabled = disabled;
   };
 
   const setFeedback = (message, state) => {
@@ -677,50 +677,122 @@ document.querySelectorAll("[data-snap-pay]").forEach((button) => {
     feedback.classList.toggle("is-error", state === "error");
   };
 
-  button.addEventListener("click", async () => {
-    const paymentChannel = button.dataset.paymentChannel || "va";
-    setButtonsDisabled(true);
-    setFeedback(messages.messageLoading, "info");
-
+  const syncStatus = async (callbackResult = null) => {
+    let response;
+    let data;
     try {
-      const response = await fetch(checkout.dataset.tokenUrl, {
+      response = await fetch(checkout.dataset.statusUrl, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
           "Accept": "application/json",
           "X-Requested-With": "XMLHttpRequest",
           "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.content || "",
         },
-        body: JSON.stringify({ payment_channel: paymentChannel }),
       });
-      const data = await response.json().catch(() => ({}));
+      data = await response.json().catch(() => ({}));
+    } catch (error) {
+      console.error("Could not synchronize Midtrans payment status.", error);
+      setFeedback(messages.messageStatusError, "error");
+      return false;
+    }
 
-      if (!response.ok || !data.token) {
-        setFeedback(data.message || messages.messageTokenError, "error");
-        setButtonsDisabled(false);
-        return;
-      }
+    if (!response.ok) {
+      setFeedback(data.message || messages.messageStatusError, "error");
+      return false;
+    }
 
-      if (typeof window.snap?.pay !== "function") {
+    const method = data.payment_type || callbackResult?.payment_type;
+    if (paymentType && method) paymentType.textContent = method;
+
+    if (data.payment_status === "paid" || data.reservation_status === "confirmed") {
+      setFeedback(messages.messageSuccess, "success");
+      window.location.reload();
+      return true;
+    }
+
+    if (data.payment_status === "pending") {
+      setFeedback(messages.messagePending, "success");
+      return true;
+    }
+
+    if (data.payment_status === "cancelled") {
+      setFeedback(messages.messageError, "error");
+      window.location.reload();
+      return true;
+    }
+
+    setFeedback(data.message || messages.messageStatusError, "info");
+    return true;
+  };
+
+  checkout.querySelectorAll("[data-snap-pay]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      setButtonsDisabled(true);
+      setFeedback(messages.messageLoading, "info");
+
+      try {
+        const response = await fetch(checkout.dataset.tokenUrl, {
+          method: "POST",
+          headers: {
+            "Accept": "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+            "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.content || "",
+          },
+        });
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok || !data.token) {
+          const detail = data.detail ? ` ${data.detail}` : "";
+          setFeedback((data.message || messages.messageTokenError) + detail, "error");
+          setButtonsDisabled(false);
+          return;
+        }
+
+        if (typeof window.snap?.pay !== "function") {
+          setFeedback(messages.messageSnapUnavailable, "error");
+          setButtonsDisabled(false);
+          return;
+        }
+
+        window.snap.pay(data.token, {
+          onSuccess: async (result) => {
+            setFeedback(messages.messageSuccess, "success");
+            await syncStatus(result);
+            setButtonsDisabled(false);
+          },
+          onPending: async (result) => {
+            if (result?.payment_type && paymentType) paymentType.textContent = result.payment_type;
+            setFeedback(messages.messagePending, "success");
+            await syncStatus(result);
+            setButtonsDisabled(false);
+          },
+          onError: (error) => {
+            console.error("Midtrans Snap payment failed.", error);
+            setFeedback(messages.messageError, "error");
+            setButtonsDisabled(false);
+          },
+          onClose: () => {
+            setFeedback(messages.messageClose, "info");
+            setButtonsDisabled(false);
+          },
+        });
+      } catch (error) {
+        console.error("Could not initialize Midtrans Snap checkout.", error);
         setFeedback(messages.messageTokenError, "error");
         setButtonsDisabled(false);
-        return;
       }
+    });
+  });
 
-      window.snap.pay(data.token, {
-        onSuccess: () => setFeedback(messages.messageSuccess, "success"),
-        onPending: () => setFeedback(messages.messagePending, "success"),
-        onError: () => {
-          setFeedback(messages.messageError, "error");
-          setButtonsDisabled(false);
-        },
-        onClose: () => {
-          setFeedback(messages.messageClose, "info");
-          setButtonsDisabled(false);
-        },
-      });
-    } catch {
-      setFeedback(messages.messageTokenError, "error");
+  statusButton?.addEventListener("click", async () => {
+    setButtonsDisabled(true);
+    setFeedback(messages.messageStatusLoading, "info");
+    try {
+      await syncStatus();
+    } catch (error) {
+      console.error("Could not synchronize Midtrans payment status.", error);
+      setFeedback(messages.messageStatusError, "error");
+    } finally {
       setButtonsDisabled(false);
     }
   });

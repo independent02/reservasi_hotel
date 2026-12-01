@@ -79,6 +79,9 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/reservations/{reservation}/payment/token', [MidtransPaymentController::class, 'token'])
         ->middleware('throttle:6,1')
         ->name('reservations.payment.token');
+    Route::post('/reservations/{reservation}/payment/status', [MidtransPaymentController::class, 'status'])
+        ->middleware('throttle:12,1')
+        ->name('reservations.payment.status');
     Route::get('/reservations/{reservation}/voucher', [ReservationController::class, 'voucher'])
         ->name('reservations.voucher');
 });

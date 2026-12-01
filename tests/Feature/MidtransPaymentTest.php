@@ -87,10 +87,104 @@ class MidtransPaymentTest extends TestCase
         $this->assertSame('minute', $captured['expiry']['unit']);
         $this->assertGreaterThan(0, $captured['expiry']['duration']);
         $this->assertSame('ayu@example.com', $captured['customer_details']['email']);
+        $this->assertArrayNotHasKey('enabled_payments', $captured);
 
         $this->postJson(route('reservations.payment.token', $reservation))
             ->assertOk()
             ->assertJsonPath('token', 'snap-token-abc');
+    }
+
+    public function test_midtrans_checkout_renders_snap_popup_and_status_controls_in_both_locales(): void
+    {
+        $reservation = $this->makeMidtransReservation();
+
+        $this->actingAs($this->user)
+            ->get(route('reservations.show', $reservation))
+            ->assertOk()
+            ->assertSee('https://app.sandbox.midtrans.com/snap/snap.js')
+            ->assertSee('data-client-key="test-client-key"', false)
+            ->assertSee('Lanjutkan Pembayaran')
+            ->assertSee('Cek status pesanan');
+
+        app()->setLocale('en');
+        $this->get(route('reservations.show', $reservation))
+            ->assertOk()
+            ->assertSee('Continue payment')
+            ->assertSee('Check booking status');
+    }
+
+    public function test_midtrans_status_endpoint_fetches_and_applies_latest_gateway_status(): void
+    {
+        $reservation = $this->makeMidtransReservation(['snap_token' => null]);
+        $gateway = Mockery::mock(MidtransGateway::class);
+        $gateway->shouldReceive('getTransactionStatus')
+            ->once()
+            ->with($reservation->midtrans_order_id)
+            ->andReturn((object) [
+                'order_id' => $reservation->midtrans_order_id,
+                'gross_amount' => '100000.00',
+                'transaction_status' => 'settlement',
+                'payment_type' => 'bank_transfer',
+                'fraud_status' => 'accept',
+            ]);
+        $this->app->instance(MidtransGateway::class, $gateway);
+
+        $this->actingAs($this->user)
+            ->postJson(route('reservations.payment.status', $reservation))
+            ->assertOk()
+            ->assertJsonPath('payment_status', 'paid')
+            ->assertJsonPath('reservation_status', 'confirmed')
+            ->assertJsonPath('transaction_status', 'settlement')
+            ->assertJsonPath('payment_type', 'bank_transfer');
+
+        $this->assertNotNull($reservation->fresh()->paid_at);
+        $this->assertNotEmpty($reservation->fresh()->voucher_code);
+    }
+
+    public function test_midtrans_status_endpoint_is_owner_only(): void
+    {
+        $reservation = $this->makeMidtransReservation();
+        $other = User::create([
+            'name' => 'Pengguna lain',
+            'email' => 'other@example.com',
+            'password' => 'safe-password-123',
+        ]);
+        $gateway = Mockery::mock(MidtransGateway::class);
+        $gateway->shouldNotReceive('getTransactionStatus');
+        $this->app->instance(MidtransGateway::class, $gateway);
+
+        $this->actingAs($other)
+            ->postJson(route('reservations.payment.status', $reservation))
+            ->assertForbidden();
+    }
+
+    public function test_empty_webhook_and_endpoint_probe_return_json_ok(): void
+    {
+        $this->getJson('/api/midtrans/notification')
+            ->assertOk()
+            ->assertJsonPath('status', 'ok');
+        $this->call('HEAD', '/api/midtrans/notification')->assertOk();
+        $this->call('POST', '/api/midtrans/notification')->assertOk()
+            ->assertJsonPath('status', 'ok');
+        $this->postJson('/api/midtrans/notification', [])
+            ->assertOk()
+            ->assertJsonPath('status', 'ok');
+    }
+
+    public function test_token_failure_in_debug_mode_returns_diagnostic_detail(): void
+    {
+        config(['app.debug' => true]);
+        $reservation = $this->makeMidtransReservation(['snap_token' => null]);
+        $gateway = Mockery::mock(MidtransGateway::class);
+        $gateway->shouldReceive('createSnapTransaction')
+            ->once()
+            ->andThrow(new \RuntimeException('Midtrans credential rejected.'));
+        $this->app->instance(MidtransGateway::class, $gateway);
+
+        $this->actingAs($this->user)
+            ->postJson(route('reservations.payment.token', $reservation))
+            ->assertStatus(502)
+            ->assertJsonPath('detail', 'Midtrans credential rejected.');
     }
 
     public function test_token_endpoint_is_owner_only_and_rejects_legacy_manual_reservations(): void
