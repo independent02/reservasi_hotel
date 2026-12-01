@@ -1109,10 +1109,11 @@ html.dark .feedback-modal[data-alert-type="info"] .feedback-modal-icon {
 }
 
 .page-skeleton {
-  position: fixed;
+  position: absolute;
   z-index: 20;
-  inset: var(--page-skeleton-top, 5rem) 0 0;
-  overflow: auto;
+  inset: var(--page-skeleton-document-top, 5rem) 0 auto;
+  min-height: calc(100vh - var(--page-skeleton-top, 5rem));
+  overflow: visible;
   padding: clamp(1rem, 3vw, 2.25rem);
   background: #f8fafc;
   pointer-events: none;

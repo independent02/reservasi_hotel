@@ -141,6 +141,7 @@ const showPageSkeleton = (url) => {
     const topbar = document.querySelector("[data-navbar], .flow-topbar, .auth-account-topbar, .payments-topbar");
     const top = topbar ? Math.max(0, topbar.getBoundingClientRect().bottom) : 0;
     pageSkeleton.style.setProperty("--page-skeleton-top", `${top}px`);
+    pageSkeleton.style.setProperty("--page-skeleton-document-top", `${top + window.scrollY}px`);
     pageSkeleton.hidden = false;
     pageSkeleton.setAttribute("aria-hidden", "false");
     pageContent.classList.remove("is-page-ready");
