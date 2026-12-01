@@ -61,7 +61,10 @@ class AuthController
 
         $request->session()->regenerate();
 
-        return redirect()->route($role === 'admin' ? 'admin.dashboard' : 'home');
+        return redirect()
+            ->route($role === 'admin' ? 'admin.dashboard' : 'home')
+            ->with('status', 'Berhasil masuk ke akun.')
+            ->with('alert_type', 'success');
     }
 
     public function showRegister(): View

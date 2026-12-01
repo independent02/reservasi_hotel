@@ -294,6 +294,7 @@
         .payments-filter-submit { min-height: 2.65rem; padding: .65rem 1rem; border-radius: .7rem; font-size: .66rem; font-weight: 700; }
         .payments-flash { margin-top: 1rem; padding: .75rem .9rem; border: 1px solid rgb(16 185 129 / 25%); border-radius: .7rem; color: #a7f3d0; background: rgb(16 185 129 / 10%); font-size: .7rem; }
         .payments-flash-warning { border-color: rgb(245 158 11 / 28%); color: #fde68a; background: rgb(245 158 11 / 10%); }
+        .payments-flash-info { border-color: rgb(96 165 250 / 28%); color: #bfdbfe; background: rgb(59 130 246 / 10%); }
         .payments-errors { margin: 1rem 0 0; padding: .75rem .9rem; border: 1px solid rgb(251 113 133 / 25%); border-radius: .7rem; color: #fecdd3; background: rgb(244 63 94 / 10%); font-size: .7rem; }
         .payments-errors ul { margin: .35rem 0 0; padding-left: 1.1rem; }
         .payments-table-card {
@@ -540,6 +541,7 @@
         html:not(.dark) .payments-action-delete { border-color: #fecdd3; color: #9f1239; background: #ffe4e6; }
         html:not(.dark) .payments-flash { color: #047857; background: #ecfdf5; }
         html:not(.dark) .payments-flash-warning { color: #92400e; background: #fffbeb; }
+        html:not(.dark) .payments-flash-info { color: #1d4ed8; background: #eff6ff; }
         html:not(.dark) .payments-errors { color: #9f1239; background: #fff1f2; }
         html:not(.dark) .payments-dialog {
             border-color: #cbd5e1;
@@ -617,7 +619,13 @@
             </section>
 
             @if (session('status'))
-                <x-dismissible-alert class="payments-flash" role="status">{{ __(session('status')) }}</x-dismissible-alert>
+                <x-dismissible-alert
+                    :type="session('alert_type')"
+                    :class="session('alert_type') === 'error'
+                        ? 'payments-flash payments-flash-warning'
+                        : (session('alert_type') === 'info' ? 'payments-flash payments-flash-info' : 'payments-flash')"
+                    role="status"
+                >{{ __(session('status')) }}</x-dismissible-alert>
             @endif
             @if (session('warning'))
                 <x-dismissible-alert class="payments-flash payments-flash-warning" role="alert">{{ __(session('warning')) }}</x-dismissible-alert>

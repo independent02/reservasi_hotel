@@ -12,6 +12,25 @@
 <main>
     <x-navbar />
 
+    @if (session('status') || session('warning'))
+        <div class="home-flash shell">
+            @if (session('status'))
+                <x-dismissible-alert
+                    :type="session('alert_type')"
+                    :class="session('alert_type') === 'error' ? 'auth-error' : (session('alert_type') === 'info' ? 'auth-info' : 'auth-success')"
+                    role="status"
+                >
+                    {{ session('status') }}
+                </x-dismissible-alert>
+            @endif
+            @if (session('warning'))
+                <x-dismissible-alert class="auth-error" role="alert">
+                    {{ session('warning') }}
+                </x-dismissible-alert>
+            @endif
+        </div>
+    @endif
+
     <section class="hero" id="beranda">
         <video aria-hidden="true" autoplay loop muted playsinline>
             <source src="{{ asset('assets/hotell.mp4') }}?v={{ filemtime(public_path('assets/hotell.mp4')) }}" type="video/mp4">

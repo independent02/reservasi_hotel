@@ -2,12 +2,27 @@ import Alpine from "alpinejs";
 
 window.Alpine = Alpine;
 
+const dismissibleAlertTimers = new WeakMap();
+
 document.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
 
   const closeButton = event.target.closest("[data-dismiss-alert]");
   const alert = closeButton?.closest("[data-dismissible-alert]");
-  if (alert) alert.hidden = true;
+  if (!alert || alert.hidden || alert.classList.contains("is-closing")) return;
+
+  alert.classList.add("is-closing");
+  const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180;
+  const timer = window.setTimeout(() => {
+    if (alert.hasAttribute("data-keep-alert")) {
+      alert.hidden = true;
+      alert.classList.remove("is-closing");
+    } else {
+      alert.remove();
+    }
+    dismissibleAlertTimers.delete(alert);
+  }, delay);
+  dismissibleAlertTimers.set(alert, timer);
 });
 
 Alpine.data("reviewModal", (reservationId) => ({
@@ -682,8 +697,17 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
     if (!feedback) return;
     const feedbackMessage = feedback.querySelector("[data-snap-feedback-message]");
     if (!feedbackMessage) return;
+    const dismissTimer = dismissibleAlertTimers.get(feedback);
+    if (dismissTimer !== undefined) {
+      window.clearTimeout(dismissTimer);
+      dismissibleAlertTimers.delete(feedback);
+    }
+
     feedbackMessage.textContent = message || "";
     feedback.hidden = !message;
+    feedback.classList.remove("is-closing");
+    feedback.dataset.alertType = state === "success" ? "success" : state === "error" ? "error" : "info";
+    feedback.setAttribute("role", state === "error" ? "alert" : "status");
     feedback.classList.toggle("is-success", state === "success");
     feedback.classList.toggle("is-error", state === "error");
   };
@@ -722,7 +746,7 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
     }
 
     if (data.payment_status === "pending") {
-      setFeedback(messages.messagePending, "success");
+      setFeedback(messages.messagePending, "info");
       return true;
     }
 
@@ -782,7 +806,7 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
           },
           onPending: async (result) => {
             if (result?.payment_type && paymentType) paymentType.textContent = result.payment_type;
-            setFeedback(messages.messagePending, "success");
+            setFeedback(messages.messagePending, "info");
             await syncStatus(result);
             setButtonsDisabled(false);
           },

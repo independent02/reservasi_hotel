@@ -269,7 +269,10 @@ class ReservationController
             return $reservation;
         });
 
-        return redirect()->route('reservations.show', $reservation);
+        return redirect()
+            ->route('reservations.show', $reservation)
+            ->with('status', 'Reservasi berhasil dibuat. Silakan lanjutkan pembayaran.')
+            ->with('alert_type', 'success');
     }
 
     public function index(Request $request): View

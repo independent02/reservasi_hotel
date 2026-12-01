@@ -131,7 +131,9 @@ class ReservationFlowTest extends TestCase
                 'identity_type' => 'ktp',
                 'identity_number' => '3174091203940001',
             ])
-            ->assertRedirect();
+            ->assertRedirect()
+            ->assertSessionHas('status', 'Reservasi berhasil dibuat. Silakan lanjutkan pembayaran.')
+            ->assertSessionHas('alert_type', 'success');
 
         $reservation = Reservation::firstOrFail();
         $this->assertSame('15:30', substr($reservation->check_in_time, 0, 5));
@@ -144,6 +146,8 @@ class ReservationFlowTest extends TestCase
             ->get(route('reservations.show', $reservation))
             ->assertOk()
             ->assertSee('flow-topbar')
+            ->assertSee('Reservasi berhasil dibuat. Silakan lanjutkan pembayaran.')
+            ->assertSee('data-alert-type="success"', false)
             ->assertSee('Pembayaran Midtrans')
             ->assertSee('Bayar dengan Midtrans')
             ->assertSee('15:30')
@@ -294,7 +298,8 @@ class ReservationFlowTest extends TestCase
                 'payment_proof' => $this->fakePngProof(),
             ])
             ->assertRedirect(route('reservations.show', $reservation))
-            ->assertSessionHas('status');
+            ->assertSessionHas('status')
+            ->assertSessionHas('alert_type', 'info');
 
         $reservation->refresh();
         $this->assertSame('waiting_confirmation', $reservation->payment_status);

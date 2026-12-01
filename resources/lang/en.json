@@ -352,6 +352,8 @@
     "Buka dashboard admin": "Open admin dashboard",
     "Filter pesanan": "Filter bookings",
     "Tutup notifikasi": "Dismiss notification",
+    "Berhasil masuk ke akun.": "You have signed in successfully.",
+    "Reservasi berhasil dibuat. Silakan lanjutkan pembayaran.": "Your reservation was created. Continue to payment.",
     "Pesanan di tab ini sudah lunas dan terkonfirmasi.": "Bookings in this tab have been paid and confirmed.",
     "Menunggu Konfirmasi Admin": "Awaiting admin confirmation",
     "Kedaluwarsa": "Expired",

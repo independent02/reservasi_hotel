@@ -24,9 +24,6 @@
     @if ($reservation->status === 'confirmed')
         <section class="booking-success" role="status">
             <x-dismissible-alert class="booking-success-notice" role="status">
-                <span class="booking-success-mark" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" focusable="false"><path d="m5 12 4.5 4.5L19 7" /></svg>
-                </span>
                 <div>
                     <h2>{{ __('Booking Berhasil!') }}</h2>
                     <p>{{ __('Pembayaran telah diverifikasi. Simpan kode booking ini untuk kebutuhan check-in.') }}</p>
@@ -66,8 +63,7 @@
         </x-dismissible-alert>
     @elseif ($reservation->payment_status === 'waiting_confirmation')
         <section class="payment-waiting flow-card">
-            <x-dismissible-alert class="payment-waiting-banner" role="status">
-                <span class="payment-waiting-icon" aria-hidden="true">✓</span>
+            <x-dismissible-alert type="info" class="payment-waiting-banner" role="status">
                 <div>
                     <h2>{{ __('Bukti transfer diterima') }}</h2>
                     <p>{{ __('Pesanan menunggu verifikasi admin. Status akan diperbarui setelah pembayaran selesai diperiksa.') }}</p>
@@ -142,7 +138,7 @@
                     <button class="button soft full-button" type="button" data-snap-status>
                         {{ __('Cek status pesanan') }}
                     </button>
-                    <x-dismissible-alert class="snap-checkout-feedback" role="status" aria-live="polite" data-snap-feedback hidden>
+                    <x-dismissible-alert type="info" class="snap-checkout-feedback" role="status" aria-live="polite" data-snap-feedback data-keep-alert hidden>
                         <span data-snap-feedback-message></span>
                     </x-dismissible-alert>
                 </section>
@@ -266,7 +262,7 @@
                     </div>
 
                     @if ($enabledMethods->isEmpty())
-                        <x-dismissible-alert class="auth-error" role="status">
+                        <x-dismissible-alert type="error" class="auth-error" role="alert">
                             {{ __('Metode pembayaran belum tersedia. Admin perlu mengisi nomor/ID penerima dan nama pemilik untuk setiap metode di file .env.') }}
                         </x-dismissible-alert>
                     @endif

@@ -93,7 +93,8 @@ class ManualPaymentController
         }
 
         return redirect()->route('reservations.show', $reservation)
-            ->with('status', 'Bukti transfer diterima. Pesanan menunggu verifikasi admin.');
+            ->with('status', 'Bukti transfer diterima. Pesanan menunggu verifikasi admin.')
+            ->with('alert_type', 'info');
     }
 
     public function index(Request $request): View
@@ -246,7 +247,8 @@ class ManualPaymentController
         return redirect()->route('admin.payment-reviews.index')
             ->with('status', $validated['decision'] === 'approve'
                 ? 'Pembayaran disetujui dan reservasi dikonfirmasi.'
-                : 'Reservasi dibatalkan.');
+                : 'Reservasi dibatalkan.')
+            ->with('alert_type', $validated['decision'] === 'approve' ? 'success' : 'error');
     }
 
     public function destroy(Request $request, Reservation $reservation): \Illuminate\Http\RedirectResponse

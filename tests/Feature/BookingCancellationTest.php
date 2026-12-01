@@ -67,7 +67,8 @@ class BookingCancellationTest extends TestCase
                 'ack' => 'yes',
             ])
             ->assertRedirect(route('reservations.index', ['tab' => 'cancelled']))
-            ->assertSessionHas('status');
+            ->assertSessionHas('status')
+            ->assertSessionHas('alert_type', 'error');
 
         $this->assertDatabaseHas('reservations', [
             'id' => $reservation->id,
@@ -223,7 +224,7 @@ class BookingCancellationTest extends TestCase
         $reservation = $this->makeReservation(now()->addDays(2));
 
         $this->actingAs($this->user)
-            ->get(route('reservations.index'))
+            ->get(route('reservations.index', ['tab' => 'completed']))
             ->assertOk()
             ->assertSee('Terkonfirmasi')
             ->assertSee('Batalkan pemesanan')

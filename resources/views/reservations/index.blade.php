@@ -27,7 +27,7 @@
         @endforeach
     </nav>
     @if ($activeTab === 'completed')
-        <x-dismissible-alert class="auth-success booking-flash" role="status">
+        <x-dismissible-alert type="success" class="auth-success booking-flash" role="status">
             {{ __('Pesanan di tab ini sudah lunas dan terkonfirmasi.') }}
         </x-dismissible-alert>
     @endif

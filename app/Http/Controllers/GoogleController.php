@@ -87,6 +87,9 @@ class GoogleController
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('home');
+        return redirect()
+            ->route('home')
+            ->with('status', 'Berhasil masuk ke akun.')
+            ->with('alert_type', 'success');
     }
 }

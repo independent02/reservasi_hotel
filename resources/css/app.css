@@ -693,6 +693,17 @@ img {
   line-height: 1.6;
 }
 
+.auth-info {
+  margin-bottom: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-sm);
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.72rem;
+  line-height: 1.6;
+}
+
 .auth-success {
   margin-bottom: 1rem;
   padding: 0.75rem 0.9rem;
@@ -709,10 +720,69 @@ img {
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
+  animation: dismissible-alert-enter 0.2s ease-out both;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+@keyframes dismissible-alert-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.35rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dismissible-alert.is-closing {
+  animation: none;
+  opacity: 0;
+  transform: translateY(-0.35rem);
+  pointer-events: none;
 }
 
 .dismissible-alert[hidden] {
   display: none;
+}
+
+.dismissible-alert-icon {
+  display: inline-grid;
+  width: 1.55rem;
+  height: 1.55rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.78rem;
+  font-weight: 850;
+  line-height: 1;
+}
+
+[data-alert-type="success"] .dismissible-alert-icon {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+[data-alert-type="success"] .dismissible-alert-icon::before {
+  content: "✓";
+}
+
+[data-alert-type="error"] .dismissible-alert-icon {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+[data-alert-type="error"] .dismissible-alert-icon::before {
+  content: "✕";
+}
+
+[data-alert-type="info"] .dismissible-alert-icon {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+[data-alert-type="info"] .dismissible-alert-icon::before {
+  content: "i";
 }
 
 .dismissible-alert-content {
@@ -747,6 +817,21 @@ img {
 .dismissible-alert-close:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dismissible-alert {
+    animation: none;
+    transition: none;
+  }
+}
+
+.home-flash {
+  padding-top: 1rem;
+}
+
+.home-flash .dismissible-alert:last-child {
+  margin-bottom: 0;
 }
 
 .auth-error p {
@@ -1595,10 +1680,6 @@ img {
   gap: 0.85rem;
 }
 
-.booking-success-notice .booking-success-mark {
-  flex: 0 0 auto;
-}
-
 .booking-success-notice h2 {
   margin: 0;
   color: inherit;
@@ -1632,6 +1713,8 @@ img {
   stroke-linejoin: round;
   stroke-width: 2.5;
 }
+
+
 
 .booking-success > h1,
 .booking-success > h2 {
@@ -2704,6 +2787,8 @@ img {
   padding: .35rem .55rem;
   border: 1px solid transparent;
   border-radius: .55rem;
+  background: #eff6ff;
+  color: #1d4ed8;
   font-size: .62rem;
   line-height: 1.5;
 }
@@ -5885,10 +5970,10 @@ footer {
   align-items: center;
   justify-content: space-between;
   padding: 1rem;
-  border: 1px solid #a7f3d0;
+  border: 1px solid #bfdbfe;
   border-radius: 1rem;
-  background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
-  color: #065f46;
+  background: linear-gradient(135deg, #eff6ff, #f8fbff);
+  color: #1d4ed8;
 }
 
 .payment-waiting-banner .dismissible-alert-content {
@@ -5899,18 +5984,6 @@ footer {
   gap: 0.8rem;
 }
 
-.payment-waiting-icon {
-  display: grid;
-  width: 2rem;
-  height: 2rem;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 50%;
-  background: #10b981;
-  color: #fff;
-  font-weight: 800;
-}
-
 .payment-waiting-banner h2 {
   margin: 0;
   font-size: 0.95rem;
@@ -5918,7 +5991,7 @@ footer {
 
 .payment-waiting-banner p {
   margin: 0.3rem 0 0;
-  color: #047857;
+  color: #1e40af;
   font-size: 0.68rem;
   line-height: 1.6;
 }
@@ -10342,6 +10415,12 @@ html.dark .payment-copy-feedback {
   color: #a7f3d0;
 }
 
+html.dark .auth-info {
+  border-color: #2d527c;
+  background: #142b45;
+  color: #bfdbfe;
+}
+
 html.dark .auth-error,
 html.dark .selection-feedback.is-error {
   border-color: #7f3045;
@@ -10541,9 +10620,24 @@ html.dark .payment-instructions > .payment-issued-expiry {
 }
 
 html.dark .payment-waiting-banner {
-  border-color: #17664e;
-  background: #102c27;
-  color: #a7f3d0;
+  border-color: #2d527c;
+  background: #142b45;
+  color: #bfdbfe;
+}
+
+html.dark [data-alert-type="success"] .dismissible-alert-icon {
+  background: #123d32;
+  color: #6ee7b7;
+}
+
+html.dark [data-alert-type="error"] .dismissible-alert-icon {
+  background: #3b1f2a;
+  color: #fda4af;
+}
+
+html.dark [data-alert-type="info"] .dismissible-alert-icon {
+  background: #172554;
+  color: #bfdbfe;
 }
 
 html.dark .booking-success-notice {
@@ -10562,7 +10656,7 @@ html.dark .dismissible-alert-close:hover {
 
 html.dark .payment-waiting-banner h2,
 html.dark .payment-waiting-banner p {
-  color: #a7f3d0;
+  color: #bfdbfe;
 }
 
 html.dark .payment-waiting-summary > div {
@@ -10580,6 +10674,12 @@ html.dark .payment-waiting-summary dd {
 
 html.dark .snap-checkout-points {
   color: #b6c2d2;
+}
+
+html.dark .snap-checkout-feedback[data-alert-type="info"] {
+  border-color: #2d527c;
+  background: #142b45;
+  color: #bfdbfe;
 }
 
 html.dark .snap-checkout-feedback.is-success {
@@ -10680,14 +10780,6 @@ html.dark body.payment-confirmation-page .payment-waiting-banner {
   border-radius: 1rem;
   background: linear-gradient(110deg, #142b45, #13243a);
   color: #e2e8f0;
-}
-
-html.dark body.payment-confirmation-page .payment-waiting-icon {
-  width: 2.25rem;
-  height: 2.25rem;
-  background: linear-gradient(145deg, #38bdf8, #2563eb);
-  box-shadow: 0 5px 14px rgb(37 99 235 / 28%);
-  color: #fff;
 }
 
 html.dark body.payment-confirmation-page .payment-waiting-banner h2 {

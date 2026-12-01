@@ -74,7 +74,11 @@
             <p class="auth-intro">@yield('intro')</p>
 
             @if (session('status'))
-                <x-dismissible-alert class="auth-success" role="status">{{ session('status') }}</x-dismissible-alert>
+                <x-dismissible-alert
+                    :type="session('alert_type')"
+                    :class="session('alert_type') === 'error' ? 'auth-error' : (session('alert_type') === 'info' ? 'auth-info' : 'auth-success')"
+                    role="status"
+                >{{ session('status') }}</x-dismissible-alert>
             @endif
             @if (session('warning'))
                 <x-dismissible-alert class="auth-error" role="alert">{{ session('warning') }}</x-dismissible-alert>

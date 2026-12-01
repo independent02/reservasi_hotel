@@ -68,6 +68,7 @@ class BookingCancellationController
                 'Pembatalan tercatat. Estimasi refund '.$result['refund_percent'].'% (Rp'
                     .number_format($result['refund_amount'], 0, ',', '.')
                     .') dicatat untuk ditinjau; transfer refund tidak diproses otomatis.',
-            );
+            )
+            ->with('alert_type', 'error');
     }
 }

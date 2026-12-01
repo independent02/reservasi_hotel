@@ -52,9 +52,16 @@ class AuthTest extends TestCase
             'remember' => '1',
         ])
             ->assertRedirect(route('home'))
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', 'Berhasil masuk ke akun.')
+            ->assertSessionHas('alert_type', 'success');
 
         $this->assertAuthenticatedAs($user);
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('data-alert-type="success"', false)
+            ->assertSee('Berhasil masuk ke akun.')
+            ->assertSee('Tutup notifikasi');
     }
 
     public function test_google_login_creates_a_verified_pemesan_account(): void
@@ -374,6 +381,10 @@ class AuthTest extends TestCase
             'email' => $admin->email,
             'password' => 'safe-password-123',
         ])->assertSessionHasErrors('email');
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('data-alert-type="error"', false)
+            ->assertSee('Tutup notifikasi');
 
         $customer = User::create([
             'name' => 'Pelanggan',
