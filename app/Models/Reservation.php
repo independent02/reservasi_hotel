@@ -31,6 +31,7 @@ class Reservation extends Model
         'payment_status',
         'payment_gateway',
         'snap_token',
+        'snap_payment_channel',
         'midtrans_order_id',
         'payment_type',
         'transaction_status',

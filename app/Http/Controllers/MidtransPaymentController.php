@@ -15,6 +15,11 @@ class MidtransPaymentController
 {
     public function token(Request $request, Reservation $reservation, MidtransGateway $gateway): JsonResponse
     {
+        $validated = $request->validate([
+            'payment_channel' => ['sometimes', 'in:va,qris'],
+        ]);
+        $channel = $validated['payment_channel'] ?? 'va';
+
         $this->authorizeOwner($request, $reservation);
 
         if (! $reservation->isMidtrans()) {
@@ -36,7 +41,7 @@ class MidtransPaymentController
             ]);
         }
 
-        return DB::transaction(function () use ($request, $reservation, $gateway): JsonResponse {
+        return DB::transaction(function () use ($request, $reservation, $gateway, $channel): JsonResponse {
             $locked = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
             $this->authorizeOwner($request, $locked);
 
@@ -52,11 +57,13 @@ class MidtransPaymentController
                 abort(422, __('Batas waktu pembayaran telah berakhir. Silakan buat reservasi baru.'));
             }
 
-            if (filled($locked->snap_token) && filled($locked->midtrans_order_id)) {
+            if (filled($locked->snap_token)
+                && filled($locked->midtrans_order_id)
+                && $locked->snap_payment_channel === $channel) {
                 return $this->tokenResponse($locked);
             }
 
-            $params = $this->buildParams($locked);
+            $params = $this->buildParams($locked, $channel);
             $orderId = $params['transaction_details']['order_id'];
 
             try {
@@ -82,6 +89,7 @@ class MidtransPaymentController
             $locked->update([
                 'payment_gateway' => 'midtrans',
                 'snap_token' => $token,
+                'snap_payment_channel' => $channel,
                 'midtrans_order_id' => $orderId,
                 'transaction_status' => 'pending',
             ]);
@@ -90,7 +98,7 @@ class MidtransPaymentController
         });
     }
 
-    private function buildParams(Reservation $reservation): array
+    private function buildParams(Reservation $reservation, string $channel): array
     {
         $grossAmount = (int) round((float) $reservation->total_price);
         $minutes = 30;
@@ -117,6 +125,7 @@ class MidtransPaymentController
                 'quantity' => 1,
             ]],
             'customer_details' => $customer,
+            'enabled_payments' => $channel === 'qris' ? ['other_qris'] : ['bank_transfer'],
             'expiry' => [
                 'start_time' => now()->format('Y-m-d H:i:s'),
                 'unit' => 'minute',
@@ -146,6 +155,7 @@ class MidtransPaymentController
             'order_id' => $reservation->midtrans_order_id,
             'client_key' => config('services.midtrans.client_key'),
             'snap_js_url' => config('services.midtrans.snap_js_url'),
+            'payment_channel' => $reservation->snap_payment_channel,
         ]);
     }
 

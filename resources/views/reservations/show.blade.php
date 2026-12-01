@@ -83,7 +83,7 @@
             data-message-success="{{ __('Pembayaran berhasil. Status pesanan akan diperbarui otomatis.') }}"
             data-message-pending="{{ __('Pembayaran tertunda. Ikuti instruksi di Midtrans untuk menyelesaikannya.') }}"
             data-message-error="{{ __('Pembayaran gagal. Silakan coba lagi.') }}"
-            data-message-close="{{ __('Popup pembayaran ditutup. Anda dapat melanjutkannya dengan tombol Bayar Sekarang.') }}"
+            data-message-close="{{ __('Popup pembayaran ditutup. Anda dapat memilih metode pembayaran lagi.') }}"
             data-message-token-error="{{ __('Pembayaran tidak dapat disiapkan. Silakan coba lagi.') }}"
         >
             <div class="payment-layout">
@@ -91,7 +91,7 @@
                     <h2 id="snap-heading">{{ __('Bayar dengan Midtrans') }}</h2>
                     <p>{{ __('Pembayaran diproses melalui Midtrans. Status pesanan diperbarui otomatis setelah pembayaran selesai.') }}</p>
                     <ul class="snap-checkout-points">
-                        <li>{{ __('Pilih metode pembayaran yang tersedia di halaman Midtrans.') }}</li>
+                        <li>{{ __('Pilih Virtual Account atau QRIS, lalu ikuti instruksi Midtrans.') }}</li>
                         <li>{{ __('Status resmi pembayaran berasal dari konfirmasi Midtrans.') }}</li>
                     </ul>
                 </section>
@@ -127,8 +127,11 @@
                 <section class="payment-total payment-total-flow">
                     <span>{{ __('Total tagihan') }}</span>
                     <strong>Rp{{ number_format((float) $reservation->total_price, 0, ',', '.') }}</strong>
-                    <button class="button primary full-button" type="button" data-snap-pay>
-                        {{ filled($reservation->snap_token) ? __('Lanjutkan Pembayaran') : __('Bayar Sekarang') }}
+                    <button class="button primary full-button" type="button" data-snap-pay data-payment-channel="va">
+                        {{ $reservation->snap_payment_channel === 'va' && filled($reservation->snap_token) ? __('Lanjutkan via Virtual Account') : __('Bayar via Virtual Account') }}
+                    </button>
+                    <button class="button soft full-button" type="button" data-snap-pay data-payment-channel="qris">
+                        {{ $reservation->snap_payment_channel === 'qris' && filled($reservation->snap_token) ? __('Lanjutkan via QRIS') : __('Bayar via QRIS') }}
                     </button>
                     <a class="button soft full-button" href="{{ route('reservations.show', $reservation) }}">{{ __('Cek status pesanan') }}</a>
                     <p class="snap-checkout-feedback" aria-live="polite" data-snap-feedback></p>

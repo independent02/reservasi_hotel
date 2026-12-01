@@ -662,6 +662,13 @@ document.querySelectorAll("[data-snap-pay]").forEach((button) => {
 
   const feedback = checkout.querySelector("[data-snap-feedback]");
   const messages = checkout.dataset;
+  const payButtons = checkout.querySelectorAll("[data-snap-pay]");
+
+  const setButtonsDisabled = (disabled) => {
+    payButtons.forEach((item) => {
+      item.disabled = disabled;
+    });
+  };
 
   const setFeedback = (message, state) => {
     if (!feedback) return;
@@ -671,7 +678,8 @@ document.querySelectorAll("[data-snap-pay]").forEach((button) => {
   };
 
   button.addEventListener("click", async () => {
-    button.disabled = true;
+    const paymentChannel = button.dataset.paymentChannel || "va";
+    setButtonsDisabled(true);
     setFeedback(messages.messageLoading, "info");
 
     try {
@@ -683,19 +691,19 @@ document.querySelectorAll("[data-snap-pay]").forEach((button) => {
           "X-Requested-With": "XMLHttpRequest",
           "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.content || "",
         },
-        body: "{}",
+        body: JSON.stringify({ payment_channel: paymentChannel }),
       });
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.token) {
         setFeedback(data.message || messages.messageTokenError, "error");
-        button.disabled = false;
+        setButtonsDisabled(false);
         return;
       }
 
       if (typeof window.snap?.pay !== "function") {
         setFeedback(messages.messageTokenError, "error");
-        button.disabled = false;
+        setButtonsDisabled(false);
         return;
       }
 
@@ -704,16 +712,16 @@ document.querySelectorAll("[data-snap-pay]").forEach((button) => {
         onPending: () => setFeedback(messages.messagePending, "success"),
         onError: () => {
           setFeedback(messages.messageError, "error");
-          button.disabled = false;
+          setButtonsDisabled(false);
         },
         onClose: () => {
           setFeedback(messages.messageClose, "info");
-          button.disabled = false;
+          setButtonsDisabled(false);
         },
       });
     } catch {
       setFeedback(messages.messageTokenError, "error");
-      button.disabled = false;
+      setButtonsDisabled(false);
     }
   });
 });
