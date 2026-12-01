@@ -775,9 +775,30 @@ class ReservationFlowTest extends TestCase
         $completed = $this->makeReservation([
             'status' => 'confirmed',
             'payment_status' => 'paid',
+            'transaction_status' => 'settlement',
             'voucher_code' => 'HTL-DONE-1',
             'check_in' => now()->subDays(4)->toDateString(),
             'check_out' => now()->subDays(2)->toDateString(),
+        ]);
+        $settled = $this->makeReservation([
+            'status' => 'confirmed',
+            'payment_status' => 'paid',
+            'transaction_status' => 'settlement',
+            'voucher_code' => 'HTL-SETTLED-1',
+            'check_in' => now()->addDays(2)->toDateString(),
+            'check_out' => now()->addDays(4)->toDateString(),
+        ]);
+        $captured = $this->makeReservation([
+            'status' => 'confirmed',
+            'payment_status' => 'paid',
+            'transaction_status' => 'capture',
+            'voucher_code' => 'HTL-CAPTURED-1',
+            'check_in' => now()->addDays(5)->toDateString(),
+            'check_out' => now()->addDays(7)->toDateString(),
+        ]);
+        $awaitingConfirmation = $this->makeReservation([
+            'payment_status' => 'waiting_confirmation',
+            'payment_submitted_at' => now(),
         ]);
         $cancelled = $this->makeReservation([
             'status' => 'cancelled',
@@ -785,20 +806,44 @@ class ReservationFlowTest extends TestCase
             'check_in' => now()->addDays(5)->toDateString(),
             'check_out' => now()->addDays(7)->toDateString(),
         ]);
+        $failed = $this->makeReservation([
+            'payment_gateway' => 'midtrans',
+            'transaction_status' => 'expire',
+            'check_in' => now()->addDays(8)->toDateString(),
+            'check_out' => now()->addDays(10)->toDateString(),
+        ]);
 
         $this->actingAs($this->user)->get(route('reservations.index'))
             ->assertOk()
             ->assertSee('Pesanan #'.$active->id)
+            ->assertSee('Pesanan #'.$awaitingConfirmation->id)
+            ->assertSee('>2</span>', false)
+            ->assertSee('>3</span>', false)
             ->assertDontSee('data-booking-delete-trigger', false)
             ->assertDontSee('HTL-DONE-1');
         $this->get(route('reservations.index', ['tab' => 'completed']))
             ->assertOk()
             ->assertSee('Pesanan #'.$completed->id)
+            ->assertSee('Pesanan #'.$settled->id)
+            ->assertSee('Pesanan #'.$captured->id)
+            ->assertSee('Pesanan di tab ini sudah lunas dan terkonfirmasi.')
+            ->assertSee('>3</span>', false)
+            ->assertSee(route('reservations.show', $completed), false)
+            ->assertSee('Lihat detail')
+            ->assertSee(route('reservations.voucher', $settled), false)
+            ->assertSee(route('reservations.voucher', $captured), false)
+            ->assertSee('Lihat E-Voucher')
             ->assertSee('Selesai')
             ->assertDontSee('data-booking-delete-trigger', false);
+        app()->setLocale('en');
+        $this->get(route('reservations.index', ['tab' => 'completed']))
+            ->assertOk()
+            ->assertSee('Bookings in this tab have been paid and confirmed.');
+        app()->setLocale('id');
         $this->get(route('reservations.index', ['tab' => 'cancelled']))
             ->assertOk()
             ->assertSee('Pesanan #'.$cancelled->id)
+            ->assertSee('Pesanan #'.$failed->id)
             ->assertSee('data-booking-delete-trigger', false)
             ->assertSee('booking-delete-dialog', false);
     }
@@ -809,39 +854,37 @@ class ReservationFlowTest extends TestCase
             ->get(route('reservations.index', ['tab' => 'completed']))
             ->assertOk()
             ->assertSee('Belum ada pesanan')
+            ->assertSee('Pesanan di tab ini sudah lunas dan terkonfirmasi.')
+            ->assertSee('>0</span>', false)
             ->assertSee('Pesanan di tab ini akan muncul di sini.')
             ->assertSee('Mulai Cari Kamar');
     }
 
-    public function test_completed_tab_uses_checkout_time_for_reservations_ending_today(): void
+    public function test_completed_tab_includes_paid_confirmed_reservations_before_checkout(): void
     {
         Carbon::setTestNow('2026-10-25 22:00:00');
-        $completedToday = $this->makeReservation([
+        $completedBeforeCheckout = $this->makeReservation([
             'status' => 'confirmed',
             'payment_status' => 'paid',
-            'check_in' => today()->subDays(3)->toDateString(),
-            'check_out' => today()->toDateString(),
-            'check_out_time' => '12:00:00',
+            'transaction_status' => 'settlement',
+            'check_in' => today()->addDays(1)->toDateString(),
+            'check_out' => today()->addDays(3)->toDateString(),
         ]);
-        $activeToday = $this->makeReservation([
-            'status' => 'confirmed',
-            'payment_status' => 'paid',
-            'check_in' => today()->subDay()->toDateString(),
-            'check_out' => today()->toDateString(),
-            'check_out_time' => '23:00:00',
+        $activePending = $this->makeReservation([
+            'check_in' => today()->addDays(1)->toDateString(),
+            'check_out' => today()->addDays(3)->toDateString(),
         ]);
 
         $this->actingAs($this->user)
             ->get(route('reservations.index', ['tab' => 'completed']))
             ->assertOk()
-            ->assertSee('Pesanan #'.$completedToday->id)
-            ->assertSee('Selesai')
-            ->assertDontSee('Pesanan #'.$activeToday->id);
+            ->assertSee('Pesanan #'.$completedBeforeCheckout->id)
+            ->assertDontSee('Pesanan #'.$activePending->id);
 
         $this->get(route('reservations.index', ['tab' => 'active']))
             ->assertOk()
-            ->assertSee('Pesanan #'.$activeToday->id)
-            ->assertDontSee('Pesanan #'.$completedToday->id);
+            ->assertSee('Pesanan #'.$activePending->id)
+            ->assertDontSee('Pesanan #'.$completedBeforeCheckout->id);
 
         Carbon::setTestNow();
     }

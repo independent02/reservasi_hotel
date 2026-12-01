@@ -26,12 +26,17 @@
                 @if ($activeTab === $tabKey) aria-current="page" @endif
             >
                 {{ __($tab['label']) }}
-                @if ($tabKey === 'active' || $tab['count'] > 0)
+                @if (in_array($tabKey, ['active', 'completed'], true) || $tab['count'] > 0)
                     <span>{{ $tab['count'] }}</span>
                 @endif
             </a>
         @endforeach
     </nav>
+    @if ($activeTab === 'completed')
+        <div class="auth-success booking-flash" role="status">
+            {{ __('Pesanan di tab ini sudah lunas dan terkonfirmasi.') }}
+        </div>
+    @endif
 
     <section class="booking-list" aria-label="{{ __('Daftar pesanan') }}">
         @forelse ($reservations as $reservation)

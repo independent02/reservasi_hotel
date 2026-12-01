@@ -483,34 +483,34 @@ class ReservationController
     private function reservationsForTab(Builder $query, string $tab): Builder
     {
         return match ($tab) {
-            'active' => $query->where(function (Builder $query): void {
-                $query->where(function (Builder $pending): void {
-                    $pending->where('status', 'pending')
-                        ->where(function (Builder $expiry): void {
-                            $expiry->whereNull('expires_at')
-                                ->orWhere('expires_at', '>=', now());
-                        });
-                })->orWhere(function (Builder $confirmed): void {
-                    $confirmed->where('status', 'confirmed')
-                        ->where(function (Builder $checkout): void {
-                            $checkout->whereDate('check_out', '>', today())
-                                ->orWhere(function (Builder $sameDay): void {
-                                    $sameDay->whereDate('check_out', today())
-                                        ->whereTime('check_out_time', '>', now()->format('H:i:s'));
-                                });
-                        });
-                });
-            }),
-            'completed' => $query->where('status', 'confirmed')
-                ->where(function (Builder $checkout): void {
-                    $checkout->whereDate('check_out', '<', today())
-                        ->orWhere(function (Builder $sameDay): void {
-                            $sameDay->whereDate('check_out', today())
-                                ->whereTime('check_out_time', '<=', now()->format('H:i:s'));
-                        });
+            'active' => $query->where('status', 'pending')
+                ->whereIn('payment_status', ['pending', 'waiting_confirmation'])
+                ->where(function (Builder $expiry): void {
+                    $expiry->whereNull('expires_at')
+                        ->orWhere('expires_at', '>=', now());
+                })
+                ->where(function (Builder $transaction): void {
+                    $transaction->whereNull('transaction_status')
+                        ->orWhereNotIn('transaction_status', ['settlement', 'capture', 'expire', 'cancel', 'deny']);
+                }),
+            'completed' => $query->whereNotIn('status', ['cancelled', 'expired', 'refunded'])
+                ->where(function (Builder $paid): void {
+                    $paid->where('status', 'confirmed')
+                        ->orWhere('payment_status', 'paid')
+                        ->orWhereIn('transaction_status', ['settlement', 'capture']);
+                })
+                ->where(function (Builder $payment): void {
+                    $payment->whereNull('payment_status')
+                        ->orWhere('payment_status', '!=', 'cancelled');
+                })
+                ->where(function (Builder $transaction): void {
+                    $transaction->whereNull('transaction_status')
+                        ->orWhereNotIn('transaction_status', ['expire', 'cancel', 'deny']);
                 }),
             'cancelled' => $query->where(function (Builder $query): void {
                 $query->whereIn('status', ['cancelled', 'expired', 'refunded'])
+                    ->orWhere('payment_status', 'cancelled')
+                    ->orWhereIn('transaction_status', ['expire', 'cancel', 'deny'])
                     ->orWhere(function (Builder $pending): void {
                         $pending->where('status', 'pending')
                             ->whereNotNull('expires_at')
