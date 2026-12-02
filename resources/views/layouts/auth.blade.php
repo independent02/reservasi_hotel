@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ app()->getLocale() }}" class="auth-layout-root">
+<html lang="{{ app()->getLocale() }}" class="auth-layout-root @yield('htmlClass')">
 <head>
     @include('partials.preferences-head')
     <meta charset="UTF-8">
@@ -10,13 +10,13 @@
 </head>
 <body class="auth-page @yield('bodyClass')">
     @php
-        $isAccountPage = request()->routeIs('login', 'admin.login', 'register', 'password.request', 'account.password.edit');
+        $isAccountPage = request()->routeIs('login', 'admin.login', 'register', 'password.request', 'account.password.edit', 'profile.edit');
         $isAdminPage = request()->routeIs('admin.dashboard', 'admin.payment-reviews.index');
     @endphp
     @unless (request()->routeIs('reservations.index', 'reservations.create', 'reservations.guest', 'reservations.show', 'rooms.show', 'hotels.reviews.show') || $isAccountPage || $isAdminPage)
         <x-preferences-controls variant="floating" />
     @endunless
-    @if (request()->routeIs('reservations.index'))
+    @if (request()->routeIs('reservations.index', 'profile.edit'))
         <x-navbar />
     @elseif (request()->routeIs('reservations.create', 'reservations.guest', 'reservations.show'))
         <header class="flow-topbar">
@@ -88,6 +88,8 @@
         <x-page-skeleton variant="detail" />
     @elseif (request()->routeIs('admin.dashboard', 'admin.payment-reviews.index'))
         <x-page-skeleton variant="admin" />
+    @elseif (request()->routeIs('profile.edit'))
+        <x-page-skeleton variant="profile" />
     @endif
     @if (session('status') || session('warning') || $errors->any())
         @php
@@ -95,7 +97,10 @@
                 ? 'error'
                 : (session('alert_type') ?? 'success');
         @endphp
-        <x-feedback-modal :type="$feedbackType">
+        <x-feedback-modal
+            :type="$feedbackType"
+            :title="request()->routeIs('profile.edit') && $feedbackType === 'error' ? __('Profil gagal diperbarui') : null"
+        >
             @if (session('status'))
                 <p>{{ session('status') }}</p>
             @endif

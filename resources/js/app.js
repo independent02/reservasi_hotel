@@ -90,6 +90,7 @@ let navigationProgressHideTimer;
 
 const skeletonVariantForUrl = (url) => {
   if (url.pathname.startsWith("/admin")) return "admin";
+  if (url.pathname.startsWith("/profile")) return "profile";
   if (url.pathname.startsWith("/my-reservations")) return "reservations";
   if (url.pathname.startsWith("/reservations/") || url.pathname.startsWith("/rooms/")) return "detail";
   return "home";
@@ -392,6 +393,12 @@ const updateThemeButtons = () => {
         ? isDark ? "Switch to light mode" : "Switch to dark mode"
         : isDark ? "Aktifkan mode terang" : "Aktifkan mode gelap",
     );
+    const label = button.querySelector("[data-theme-label]");
+    if (label) {
+      label.textContent = locale === "en"
+        ? isDark ? "Light" : "Dark"
+        : isDark ? "Terang" : "Gelap";
+    }
   });
 };
 
@@ -495,6 +502,40 @@ if (menuButton && navigation) {
       navigation.classList.remove("open");
       menuButton.setAttribute("aria-expanded", "false");
     });
+  });
+}
+
+const profileDropdown = document.querySelector("[data-profile-dropdown]");
+const profileToggle = profileDropdown?.querySelector("[data-profile-toggle]");
+const profileMenu = profileDropdown?.querySelector("[data-profile-menu]");
+
+if (profileDropdown && profileToggle && profileMenu) {
+  const closeProfileMenu = (restoreFocus = false) => {
+    profileMenu.hidden = true;
+    profileToggle.setAttribute("aria-expanded", "false");
+    if (restoreFocus) profileToggle.focus();
+  };
+
+  profileToggle.addEventListener("click", () => {
+    const isOpen = profileToggle.getAttribute("aria-expanded") === "true";
+    profileMenu.hidden = isOpen;
+    profileToggle.setAttribute("aria-expanded", String(!isOpen));
+  });
+
+  profileMenu.querySelectorAll("a, button").forEach((item) => {
+    item.addEventListener("click", () => closeProfileMenu());
+  });
+
+  document.addEventListener("click", (event) => {
+    if (event.target instanceof Node && !profileDropdown.contains(event.target)) {
+      closeProfileMenu();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && profileToggle.getAttribute("aria-expanded") === "true") {
+      closeProfileMenu(true);
+    }
   });
 }
 

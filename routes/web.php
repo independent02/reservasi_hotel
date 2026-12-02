@@ -9,6 +9,7 @@ use App\Http\Controllers\HotelReviewController;
 use App\Http\Controllers\ManualPaymentController;
 use App\Http\Controllers\MidtransPaymentController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\RoomController;
 use Illuminate\Support\Facades\Route;
@@ -50,6 +51,10 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])
+        ->middleware('throttle:6,1')
+        ->name('profile.update');
     Route::get('/account/password', [AccountPasswordController::class, 'edit'])
         ->name('account.password.edit');
     Route::put('/account/password', [AccountPasswordController::class, 'update'])

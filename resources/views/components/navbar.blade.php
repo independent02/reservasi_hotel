@@ -1,4 +1,7 @@
 @php($isHomePage = request()->routeIs('home'))
+@php($profileUser = auth()->user())
+@php($profileName = $profileUser ? (trim($profileUser->name) ?: __('Pengguna')) : '')
+@php($profileInitials = $profileUser ? collect(explode(' ', $profileName))->filter()->take(2)->map(fn (string $part): string => \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($part, 0, 1)))->implode('') : '')
 
 <header class="header landing-header" data-navbar>
     <div class="header-inner">
@@ -8,44 +11,88 @@
         </a>
 
         <nav id="landing-navigation" data-navigation aria-label="{{ __('Navigasi utama') }}">
-            <a
-                @class(['is-current' => $isHomePage])
-                href="{{ $isHomePage ? '#beranda' : route('home').'#beranda' }}"
-                @if ($isHomePage) aria-current="location" @endif
-            >{{ __('Beranda') }}</a>
-            <a href="{{ $isHomePage ? '#koleksi' : route('home').'#koleksi' }}">{{ __('Temukan Hotel') }}</a>
-            <a href="{{ $isHomePage ? '#cara' : route('home').'#cara' }}">{{ __('Cara Pesan') }}</a>
-
             @auth
-                <a
-                    @class(['mobile-nav-action', 'is-current' => request()->routeIs('reservations.index')])
-                    href="{{ route('reservations.index') }}"
-                    @if (request()->routeIs('reservations.index')) aria-current="page" @endif
-                >{{ __('Pesanan saya') }}</a>
-                <span class="mobile-nav-user">{{ Auth::user()->name }}</span>
-                <form class="mobile-nav-action" action="{{ route('logout') }}" method="post">
-                    @csrf
-                    <button type="submit">{{ __('Keluar') }}</button>
-                </form>
-            @else
-                <a class="mobile-nav-action" href="{{ route('login') }}">{{ __('Masuk') }}</a>
+                <a class="mobile-profile-card" href="{{ route('profile.edit') }}">
+                    <span class="profile-avatar mobile-profile-avatar" aria-hidden="true">{{ $profileInitials }}</span>
+                    <span class="mobile-profile-copy">
+                        <strong>{{ $profileName }}</strong>
+                        <small>{{ $profileUser->email }}</small>
+                    </span>
+                    <x-icon name="chevron" />
+                </a>
             @endauth
 
+            <div class="mobile-nav-links">
+                <a
+                    @class(['is-current' => $isHomePage])
+                    href="{{ $isHomePage ? '#beranda' : route('home').'#beranda' }}"
+                    @if ($isHomePage) aria-current="location" @endif
+                ><x-icon name="hotel" />{{ __('Beranda') }}</a>
+                <a href="{{ $isHomePage ? '#koleksi' : route('home').'#koleksi' }}"><x-icon name="search" />{{ __('Temukan Hotel') }}</a>
+                <a href="{{ $isHomePage ? '#cara' : route('home').'#cara' }}"><x-icon name="bed" />{{ __('Cara Pesan') }}</a>
+
+                @auth
+                    <a
+                        class="mobile-nav-action{{ request()->routeIs('profile.edit') ? ' is-current' : '' }}"
+                        href="{{ route('profile.edit') }}"
+                        @if (request()->routeIs('profile.edit')) aria-current="page" @endif
+                    ><x-icon name="user" />{{ __('Profil Saya') }}</a>
+                    <a
+                        @class(['mobile-nav-action', 'is-current' => request()->routeIs('reservations.index')])
+                        href="{{ route('reservations.index') }}"
+                        @if (request()->routeIs('reservations.index')) aria-current="page" @endif
+                    ><x-icon name="receipt" />{{ __('Pesanan saya') }}</a>
+                @else
+                    <a class="mobile-nav-action" href="{{ route('login') }}"><x-icon name="user" />{{ __('Masuk') }}</a>
+                @endauth
+            </div>
+
             <x-preferences-controls variant="mobile" />
+
+            @auth
+                <form class="mobile-nav-logout" action="{{ route('logout') }}" method="post">
+                    @csrf
+                    <button type="submit"><x-icon name="arrow" />{{ __('Keluar') }}</button>
+                </form>
+            @endauth
         </nav>
 
         <div class="header-actions">
             @auth
-                <a
-                    @class(['button', 'soft', 'header-bookings', 'is-current' => request()->routeIs('reservations.index')])
-                    href="{{ route('reservations.index') }}"
-                    @if (request()->routeIs('reservations.index')) aria-current="page" @endif
-                >{{ __('Pesanan saya') }}</a>
-                <span class="signed-in" title="{{ Auth::user()->name }}">{{ Auth::user()->name }}</span>
-                <form action="{{ route('logout') }}" method="post">
-                    @csrf
-                    <button class="button soft header-logout" type="submit">{{ __('Keluar') }}</button>
-                </form>
+                <div class="profile-dropdown" data-profile-dropdown>
+                    <button
+                        class="profile-trigger"
+                        type="button"
+                        data-profile-toggle
+                        aria-label="{{ __('Menu profil :name', ['name' => $profileName]) }}"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                        aria-controls="profile-dropdown-menu"
+                    >
+                        <span class="profile-avatar" aria-hidden="true">{{ $profileInitials }}</span>
+                        <span class="profile-trigger-name">{{ $profileName }}</span>
+                        <x-icon name="chevron" />
+                    </button>
+                    <div class="profile-dropdown-menu" id="profile-dropdown-menu" data-profile-menu hidden>
+                        <div class="profile-dropdown-identity">
+                            <span class="profile-avatar" aria-hidden="true">{{ $profileInitials }}</span>
+                            <span>
+                                <strong>{{ $profileName }}</strong>
+                                <small>{{ $profileUser->email }}</small>
+                            </span>
+                        </div>
+                        <a href="{{ route('profile.edit') }}" @if (request()->routeIs('profile.edit')) aria-current="page" @endif>
+                            <x-icon name="user" />{{ __('Profil Saya') }}
+                        </a>
+                        <a href="{{ route('reservations.index') }}" @if (request()->routeIs('reservations.index')) aria-current="page" @endif>
+                            <x-icon name="receipt" />{{ __('Pesanan saya') }}
+                        </a>
+                        <form action="{{ route('logout') }}" method="post">
+                            @csrf
+                            <button type="submit"><x-icon name="arrow" />{{ __('Keluar') }}</button>
+                        </form>
+                    </div>
+                </div>
             @else
                 <a class="button ghost header-login" href="{{ route('login') }}">{{ __('Masuk') }}</a>
             @endauth

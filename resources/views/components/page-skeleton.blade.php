@@ -118,5 +118,21 @@
                 @endfor
             </div>
         </div>
+
+        <div class="page-skeleton-layout" data-skeleton-layout="profile">
+            <div class="skeleton-section-heading">
+                <span class="skeleton-block skeleton-line skeleton-line-title"></span>
+                <span class="skeleton-block skeleton-line skeleton-line-medium"></span>
+            </div>
+            <section class="skeleton-profile-card">
+                <span class="skeleton-block skeleton-profile-avatar"></span>
+                <span class="skeleton-block skeleton-line skeleton-line-medium"></span>
+                <span class="skeleton-block skeleton-line skeleton-line-full"></span>
+                @for ($field = 0; $field < 5; $field++)
+                    <span class="skeleton-block skeleton-profile-field"></span>
+                @endfor
+                <span class="skeleton-block skeleton-payment-button"></span>
+            </section>
+        </div>
     </div>
 </div>
