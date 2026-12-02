@@ -10,6 +10,7 @@
 
     const setOpen = (open) => {
         panel.classList.toggle('is-open', open);
+        document.body.classList.toggle('has-help-panel-open', open);
         panel.setAttribute('aria-hidden', String(!open));
         toggle.setAttribute('aria-expanded', String(open));
         toggle.setAttribute('aria-label', open ? toggle.dataset.closeLabel || 'Close help center' : toggle.dataset.openLabel || 'Open help center');

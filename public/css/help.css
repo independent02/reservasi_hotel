@@ -13,6 +13,12 @@
     font-family: inherit;
 }
 
+html:has(body.has-mobile-navigation),
+body.has-mobile-navigation {
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
 .help-toggle {
     position: relative;
     display: grid;
@@ -97,6 +103,7 @@
 
 .help-contact p {
     margin: 0 0 .65rem;
+    color: #17213a;
     font-size: .78rem;
     font-weight: 800;
 }
@@ -215,5 +222,62 @@ html.dark .help-email {
 }
 
 @media (max-width: 480px) {
-    .help-widget { right: 1rem; bottom: 1rem; }
+    html:has(body.has-help-panel-open),
+    body.has-help-panel-open {
+        overflow: hidden;
+        overscroll-behavior: none;
+    }
+
+    .help-widget {
+        right: 1rem;
+        bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .help-panel {
+        position: fixed;
+        right: 1rem;
+        bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+        max-height: min(82vh, calc(100vh - 128px));
+        max-height: min(82dvh, calc(100dvh - 128px - env(safe-area-inset-bottom, 0px)));
+        overflow: hidden;
+    }
+
+    .help-panel.is-open {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .help-header {
+        flex: 0 0 auto;
+        padding: 1rem 1.05rem .8rem;
+    }
+
+    .help-faqs {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        padding: .75rem 1.05rem;
+    }
+
+    .help-faqs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .help-contact {
+        flex: 0 0 auto;
+        padding: .75rem 1rem .9rem;
+        border-top: 1px solid var(--help-bd);
+    }
+
+    .help-contact p {
+        color: #17213a;
+    }
+
+    html.dark .help-contact p {
+        color: #e2e8f0;
+    }
 }
