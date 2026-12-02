@@ -4,6 +4,15 @@
 @php($profileInitials = $profileUser ? collect(explode(' ', $profileName))->filter()->take(2)->map(fn (string $part): string => \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($part, 0, 1)))->implode('') : '')
 
 <header class="header landing-header" data-navbar>
+    <button
+        class="mobile-nav-backdrop"
+        data-menu-backdrop
+        type="button"
+        aria-label="{{ __('Tutup navigasi') }}"
+        aria-hidden="true"
+        tabindex="-1"
+    ></button>
+
     <div class="header-inner">
         <a class="logo" href="{{ route('home') }}" aria-label="Hotel HAR Official, Beranda">
             <img class="brand-mark" src="{{ asset('assets/logo.png') }}" alt="">
@@ -99,7 +108,16 @@
 
             <x-preferences-controls variant="desktop" />
 
-            <button class="button menu-button" data-menu-toggle type="button" aria-label="{{ __('Buka navigasi') }}" aria-expanded="false" aria-controls="landing-navigation">
+            <button
+                class="button menu-button"
+                data-menu-toggle
+                data-menu-open-label="{{ __('Buka navigasi') }}"
+                data-menu-close-label="{{ __('Tutup navigasi') }}"
+                type="button"
+                aria-label="{{ __('Buka navigasi') }}"
+                aria-expanded="false"
+                aria-controls="landing-navigation"
+            >
                 <x-icon name="menu" />
             </button>
         </div>
