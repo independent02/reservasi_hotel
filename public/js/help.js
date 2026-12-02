@@ -7,7 +7,6 @@
     const close = widget.querySelector('[data-help-close]');
     const icon = widget.querySelector('[data-help-icon]');
     let lastFocused = null;
-    const emailLink = widget.querySelector('[data-email-href]');
 
     const setOpen = (open) => {
         panel.classList.toggle('is-open', open);
@@ -31,22 +30,4 @@
     document.addEventListener('click', (event) => {
         if (panel.classList.contains('is-open') && !widget.contains(event.target)) setOpen(false);
     });
-
-    if (emailLink && emailLink.dataset.gmailHref) {
-        emailLink.addEventListener('click', () => {
-            let appOpened = false;
-            const markAppOpened = () => {
-                appOpened = true;
-            };
-            const fallbackTimer = window.setTimeout(() => {
-                if (!appOpened && !document.hidden && document.hasFocus()) {
-                    window.open(emailLink.dataset.gmailHref, '_blank', 'noopener,noreferrer');
-                }
-            }, 1200);
-
-            window.addEventListener('blur', markAppOpened, { once: true });
-            document.addEventListener('visibilitychange', markAppOpened, { once: true });
-            window.setTimeout(() => window.clearTimeout(fallbackTimer), 5000);
-        });
-    }
 }());

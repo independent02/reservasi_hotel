@@ -7,10 +7,7 @@
         config('hotel.whatsapp_message.id', ''),
     );
     $emailSubject = __('help.email_subject');
-    $emailHref = 'mailto:'.$supportEmail
-        .'?subject='.rawurlencode($emailSubject)
-        .'&body='.rawurlencode($whatsappMessage);
-    $gmailHref = 'https://mail.google.com/mail/?view=cm&fs=1&to='.rawurlencode($supportEmail)
+    $gmailHref = 'https://mail.google.com/mail/u/0/?fs=1&to='.rawurlencode($supportEmail)
         .'&su='.rawurlencode($emailSubject)
         .'&body='.rawurlencode($whatsappMessage);
 @endphp
@@ -68,9 +65,9 @@
                     @if ($supportEmail !== '')
                         <a
                             class="help-contact-link help-email"
-                            href="{{ $emailHref }}"
-                            data-email-href="{{ $emailHref }}"
-                            data-gmail-href="{{ $gmailHref }}"
+                            href="{{ $gmailHref }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
                         >{{ __('help.send_email') }}</a>
                     @endif
                 </div>

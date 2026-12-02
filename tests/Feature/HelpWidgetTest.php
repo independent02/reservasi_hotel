@@ -74,17 +74,13 @@ class HelpWidgetTest extends TestCase
         $response
             ->assertSee('https://wa.me/628123456789?text=Halo+Admin%2C+bantu+saya%3F', false)
             ->assertSee(
-                'mailto:support@example.com?subject=Pertanyaan%20reservasi%20Stayvia&amp;body=Halo%20Admin%2C%20bantu%20saya%3F',
-                false,
-            )
-            ->assertSee(
-                'data-email-href="mailto:support@example.com?subject=Pertanyaan%20reservasi%20Stayvia&amp;body=Halo%20Admin%2C%20bantu%20saya%3F"',
-                false,
-            )
-            ->assertSee(
-                'data-gmail-href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=support%40example.com&amp;su=Pertanyaan%20reservasi%20Stayvia&amp;body=Halo%20Admin%2C%20bantu%20saya%3F"',
+                'href="https://mail.google.com/mail/u/0/?fs=1&amp;to=support%40example.com&amp;su=Pertanyaan%20reservasi%20Stayvia&amp;body=Halo%20Admin%2C%20bantu%20saya%3F"',
                 false,
             );
+        $response
+            ->assertSee('target="_blank"', false)
+            ->assertSee('rel="noopener noreferrer"', false)
+            ->assertDontSee('mailto:support@example.com');
 
         $this->assertSame(
             1,
