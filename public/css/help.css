@@ -151,17 +151,24 @@
 
 .help-contact-actions {
     display: flex;
+    align-items: stretch;
     gap: .5rem;
 }
 
 .help-contact-link {
+    display: flex;
     flex: 1 1 0;
-    padding: .68rem .55rem;
+    min-width: 0;
+    min-height: 3.25rem;
+    align-items: center;
+    justify-content: center;
+    padding: .55rem;
     border: 1px solid transparent;
     border-radius: .75rem;
     color: #fff;
     font-size: .72rem;
     font-weight: 700;
+    line-height: 1.2;
     text-align: center;
     text-decoration: none;
 }

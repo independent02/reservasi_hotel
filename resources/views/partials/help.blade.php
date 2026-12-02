@@ -69,12 +69,9 @@
                         <a
                             class="help-contact-link help-email"
                             href="{{ $emailHref }}"
+                            data-email-href="{{ $emailHref }}"
+                            data-gmail-href="{{ $gmailHref }}"
                         >{{ __('help.send_email') }}</a>
-                        <a
-        class="help-contact-link help-email"
-        href="{{ $gmailHref }}"
-        target="_blank"
-    >{{ __('help.send_email') }}</a>
                     @endif
                 </div>
             </footer>
