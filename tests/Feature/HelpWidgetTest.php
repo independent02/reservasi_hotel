@@ -66,15 +66,18 @@ class HelpWidgetTest extends TestCase
     {
         config([
             'hotel.whatsapp' => '628123456789',
-            'hotel.support_email' => 'support@example.com',
-            'hotel.whatsapp_message.id' => 'Halo Admin, bantu saya?',
+            'hotel.support_email' => 'vibecode812@gmail.com',
+            'hotel.whatsapp_message.id' => 'Halo Admin Hotel HAR, saya ingin bertanya seputar reservasi kamar.',
         ]);
 
         $response = $this->get(route('login'));
         $response
-            ->assertSee('https://wa.me/628123456789?text=Halo+Admin%2C+bantu+saya%3F', false)
             ->assertSee(
-                'href="https://mail.google.com/mail/u/0/?fs=1&amp;to=support%40example.com&amp;su=Pertanyaan%20reservasi%20Stayvia&amp;body=Halo%20Admin%2C%20bantu%20saya%3F"',
+                'https://wa.me/628123456789?text=Halo+Admin+Hotel+HAR%2C+saya+ingin+bertanya+seputar+reservasi+kamar.',
+                false,
+            )
+            ->assertSee(
+                'href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=vibecode812@gmail.com&amp;su=Pertanyaan%20reservasi%20Hotel%20HAR&amp;body=Halo%20Admin%20Hotel%20HAR%2C%20saya%20ingin%20bertanya%20seputar%20reservasi%20kamar."',
                 false,
             );
         $response

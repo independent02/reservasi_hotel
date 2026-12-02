@@ -7,7 +7,8 @@
         config('hotel.whatsapp_message.id', ''),
     );
     $emailSubject = __('help.email_subject');
-    $gmailHref = 'https://mail.google.com/mail/u/0/?fs=1&to='.rawurlencode($supportEmail)
+    $encodedRecipient = str_replace('%40', '@', rawurlencode($supportEmail));
+    $gmailHref = 'https://mail.google.com/mail/?view=cm&fs=1&to='.$encodedRecipient
         .'&su='.rawurlencode($emailSubject)
         .'&body='.rawurlencode($whatsappMessage);
 @endphp
