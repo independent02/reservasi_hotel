@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Room;
 use App\Models\CancellationPolicy;
+use App\Support\BookingSearchState;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -11,14 +12,16 @@ class RoomController
 {
     public function show(Request $request, Room $room): View
     {
-        $filters = array_replace([
-            'checkin' => now()->addDay()->toDateString(),
+        $filters = BookingSearchState::merge($request, [
+            'destination' => '',
+            'checkin' => now()->toDateString(),
             'checkin_time' => '14:00',
-            'checkout' => now()->addDays(4)->toDateString(),
+            'checkout' => now()->addDays(3)->toDateString(),
             'checkout_time' => '12:00',
             'guests' => 2,
             'rooms' => 1,
         ], $request->validate([
+            'destination' => ['sometimes', 'nullable', 'string', 'max:100'],
             'checkin' => ['sometimes', 'date', 'after_or_equal:today'],
             'checkin_time' => ['sometimes', 'date_format:H:i'],
             'checkout' => ['sometimes', 'date', 'after:checkin'],
@@ -26,10 +29,7 @@ class RoomController
             'guests' => ['sometimes', 'integer', 'min:1', 'max:12'],
             'rooms' => ['sometimes', 'integer', 'min:1', 'max:5'],
         ]));
-        $filters = array_replace([
-            'checkin_time' => '14:00',
-            'checkout_time' => '12:00',
-        ], $filters);
+        BookingSearchState::store($request, $filters);
 
         $room->load([
             'facilities' => fn ($query) => $query

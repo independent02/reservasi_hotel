@@ -1497,6 +1497,82 @@ html.dark .skeleton-admin-header {
   margin: 0.25rem 0 1.5rem;
 }
 
+.stay-date-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border: 1px solid #d7e0ed;
+  border-radius: var(--radius);
+  background: #f8fafc;
+}
+
+.stay-date-editor h2,
+.stay-date-context,
+.stay-date-notice {
+  grid-column: 1 / -1;
+}
+
+.stay-date-editor h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+.stay-date-context {
+  margin: -0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.stay-date-group {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(6rem, 0.65fr);
+  gap: 0.5rem;
+}
+
+.stay-date-group label {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.stay-date-group input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.65rem;
+  padding: 0.55rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.55rem;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.72rem;
+}
+
+.stay-date-editor .button {
+  min-height: 2.65rem;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.stay-date-notice {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #f59e0b;
+  border-radius: 0.55rem;
+  background: #fff7e6;
+  color: #92400e;
+  font-size: 0.68rem;
+}
+
 .booking-steps ol {
   position: relative;
   display: grid;
@@ -3517,6 +3593,22 @@ html.dark .skeleton-admin-header {
 
   .booking-steps {
     margin-bottom: 1.1rem;
+  }
+
+  .stay-date-editor {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+    padding: 0.85rem;
+  }
+
+  .stay-date-editor h2,
+  .stay-date-context,
+  .stay-date-notice {
+    grid-column: auto;
+  }
+
+  .stay-date-editor .button {
+    width: 100%;
   }
 
   .booking-step {
@@ -10479,6 +10571,23 @@ html.dark .room-selection-page .selection-summary {
   background: rgb(17 28 46 / 94%);
   color: #e2e8f0;
   box-shadow: 0 18px 46px rgb(0 0 0 / 22%);
+}
+
+html.dark .room-selection-page .stay-date-editor {
+  border-color: #2b3a50;
+  background: #111c2e;
+}
+
+html.dark .room-selection-page .stay-date-group input {
+  border-color: #3b4b63;
+  background: #0b1220;
+  color: #e2e8f0;
+}
+
+html.dark .room-selection-page .stay-date-notice {
+  border-color: #8a5a13;
+  background: #332811;
+  color: #fcd34d;
 }
 
 html.dark .room-selection-page .selection-summary :is(h2, dd, .selection-total strong) {

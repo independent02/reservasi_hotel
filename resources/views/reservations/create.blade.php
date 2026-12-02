@@ -11,20 +11,57 @@
 @section('bodyClass', 'room-selection-page')
 
 @section('form')
+    @php
+        $checkinDate = \Illuminate\Support\Carbon::parse($filters['checkin']);
+        $checkoutDate = \Illuminate\Support\Carbon::parse($filters['checkout']);
+        $stayNights = max(1, (int) $checkinDate->diffInDays($checkoutDate));
+    @endphp
     <div
         class="room-selection"
         data-room-selector
         data-lock-url="{{ route('reservations.lock-selection', $room) }}"
         data-availability-url="{{ route('reservations.availability', $room) }}"
         data-checkin="{{ $filters['checkin'] }}"
+        data-checkin-time="{{ $filters['checkin_time'] }}"
         data-checkout="{{ $filters['checkout'] }}"
+        data-checkout-time="{{ $filters['checkout_time'] }}"
         data-room-count="{{ $filters['rooms'] }}"
         data-room-price="{{ (float) $room->price_per_night }}"
-        data-nights="{{ (int) \Illuminate\Support\Carbon::parse($filters['checkin'])->diffInDays($filters['checkout']) }}"
+        data-nights="{{ $stayNights }}"
         data-selection-expiry="{{ $selectionExpiry ?? '' }}"
         data-initial-rooms="{{ json_encode(collect($roomStates)->where('status', 'selected')->pluck('number')->values()) }}"
     >
         @include('reservations.partials.steps', ['activeStep' => 1])
+
+        <form class="stay-date-editor" action="{{ route('reservations.create', $room) }}" method="get" data-stay-date-editor>
+            <h2>{{ __('Tanggal menginap') }}</h2>
+            <p class="stay-date-context">
+                {{ $filters['destination'] ?: $room->hotel->city }} ·
+                {{ __(':count tamu', ['count' => $filters['guests']]) }} ·
+                {{ __(':count kamar', ['count' => $filters['rooms']]) }}
+            </p>
+            <input type="hidden" name="destination" value="{{ $filters['destination'] }}">
+            <input type="hidden" name="guests" value="{{ $filters['guests'] }}">
+            <input type="hidden" name="rooms" value="{{ $filters['rooms'] }}">
+            <div class="stay-date-group">
+                <label for="stay_checkin">{{ __('Tanggal check-in') }}
+                    <input id="stay_checkin" type="date" name="checkin" value="{{ $filters['checkin'] }}" min="{{ now()->toDateString() }}" data-stay-checkin required>
+                </label>
+                <label for="stay_checkin_time">{{ __('Jam check-in') }}
+                    <input id="stay_checkin_time" type="time" name="checkin_time" value="{{ $filters['checkin_time'] }}" required>
+                </label>
+            </div>
+            <div class="stay-date-group">
+                <label for="stay_checkout">{{ __('Tanggal check-out') }}
+                    <input id="stay_checkout" type="date" name="checkout" value="{{ $filters['checkout'] }}" min="{{ $checkinDate->copy()->addDay()->toDateString() }}" data-stay-checkout required>
+                </label>
+                <label for="stay_checkout_time">{{ __('Jam check-out') }}
+                    <input id="stay_checkout_time" type="time" name="checkout_time" value="{{ $filters['checkout_time'] }}" required>
+                </label>
+            </div>
+            <button class="button primary" type="submit">{{ __('Terapkan tanggal') }}</button>
+            <p class="stay-date-notice" data-stay-date-notice hidden>{{ __('Terapkan tanggal untuk memperbarui ketersediaan kamar.') }}</p>
+        </form>
 
         @if ($errors->has('room_numbers'))
             <div class="auth-error" role="alert">{{ $errors->first('room_numbers') }}</div>
@@ -36,6 +73,7 @@
             <input type="hidden" name="checkin_time" value="{{ $filters['checkin_time'] }}">
             <input type="hidden" name="checkout" value="{{ $filters['checkout'] }}">
             <input type="hidden" name="checkout_time" value="{{ $filters['checkout_time'] }}">
+            <input type="hidden" name="destination" value="{{ $filters['destination'] }}">
             <input type="hidden" name="guests" value="{{ $filters['guests'] }}">
             <input type="hidden" name="rooms" value="{{ $filters['rooms'] }}">
             <div data-selected-inputs></div>
@@ -131,7 +169,7 @@
                         <div><dt>{{ __('Kamar') }}</dt><dd data-summary-rooms>-</dd></div>
                         <div><dt>{{ __('Tipe') }}</dt><dd>{{ $room->name }}</dd></div>
                         <div><dt>{{ __('Lantai') }}</dt><dd data-summary-floor>-</dd></div>
-                        <div><dt>{{ __('Durasi') }}</dt><dd>{{ __(':count malam', ['count' => (int) \Illuminate\Support\Carbon::parse($filters['checkin'])->diffInDays($filters['checkout'])]) }}</dd></div>
+                        <div><dt>{{ __('Durasi') }}</dt><dd data-summary-nights data-nights-template="{{ __(':count malam', ['count' => '__COUNT__']) }}">{{ __(':count malam', ['count' => $stayNights]) }}</dd></div>
                         <div><dt>{{ __('Harga') }}</dt><dd>Rp{{ number_format((float) $room->price_per_night, 0, ',', '.') }} / {{ __('per malam') }}</dd></div>
                     </dl>
                     <div class="selection-total">

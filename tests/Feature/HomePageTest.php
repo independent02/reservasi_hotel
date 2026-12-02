@@ -176,8 +176,43 @@ class HomePageTest extends TestCase
             ->assertSee($room->name)
             ->assertSee('<dt>Kapasitas kamar</dt><dd>2 tamu</dd>', false)
             ->assertDontSee('<dt>Kapasitas kamar</dt><dd>8 tamu</dd>', false)
-            ->assertSee('checkin_time=14%3A00&amp;checkout_time=12%3A00', false)
-            ->assertSee('checkin='.$filters['checkin'].'&amp;checkout='.$filters['checkout'], false);
+            ->assertSee('checkin_time=14%3A00', false)
+            ->assertSee('checkout_time=12%3A00', false)
+            ->assertSee('checkin='.$filters['checkin'], false)
+            ->assertSee('checkout='.$filters['checkout'], false);
+    }
+
+    public function test_search_filters_and_location_survive_through_room_detail(): void
+    {
+        $hotel = Hotel::where('is_active', true)->firstOrFail();
+        $room = $hotel->rooms()->where('is_active', true)->firstOrFail();
+        $filters = [
+            'destination' => $hotel->city,
+            'checkin' => now()->addDays(30)->toDateString(),
+            'checkin_time' => '15:20',
+            'checkout' => now()->addDays(32)->toDateString(),
+            'checkout_time' => '11:25',
+            'guests' => 2,
+            'rooms' => 1,
+            'all_hotels' => 1,
+        ];
+
+        $this->get(route('hotels.search', $filters))
+            ->assertOk()
+            ->assertSessionHas('booking.search_filters.destination', $hotel->city)
+            ->assertSee('destination='.$hotel->city.'&amp;checkin='.$filters['checkin'], false)
+            ->assertSee('checkin_time=15%3A20', false)
+            ->assertSee('checkout='.$filters['checkout'], false)
+            ->assertSee('checkout_time=11%3A25', false)
+            ->assertSee('guests=2&amp;rooms=1', false);
+
+        $this->get(route('rooms.show', $room))
+            ->assertOk()
+            ->assertSee('destination='.$hotel->city.'&amp;checkin='.$filters['checkin'], false)
+            ->assertSee('checkin_time=15%3A20', false)
+            ->assertSee('checkout='.$filters['checkout'], false)
+            ->assertSee('checkout_time=11%3A25', false)
+            ->assertSee('guests=2&amp;rooms=1', false);
     }
 
     public function test_room_detail_capacity_indicator_uses_selected_guest_count(): void
@@ -481,6 +516,7 @@ class HomePageTest extends TestCase
             ->assertOk()
             ->assertSee('value="2026-10-26"', false)
             ->assertSee('value="2026-10-27"', false)
+            ->assertSee('min="2026-10-27"', false)
             ->assertDontSee('The checkout field must be a date after checkin')
             ->assertSee('1 properti ditemukan untuk 2 tamu');
 

@@ -6,6 +6,7 @@ use App\Models\Reservation;
 use App\Models\Room;
 use App\Services\RoomVoucherBenefits;
 use App\Services\VoucherQrCodeService;
+use App\Support\BookingSearchState;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,14 +25,16 @@ class ReservationController
     {
         abort_unless($room->is_active && $room->hotel->is_active, 404);
 
-        $filters = array_replace([
-            'checkin' => now()->addDay()->toDateString(),
+        $filters = BookingSearchState::merge($request, [
+            'destination' => '',
+            'checkin' => now()->toDateString(),
             'checkin_time' => '14:00',
-            'checkout' => now()->addDays(4)->toDateString(),
+            'checkout' => now()->addDays(3)->toDateString(),
             'checkout_time' => '12:00',
             'guests' => 2,
             'rooms' => 1,
         ], $request->validate([
+            'destination' => ['sometimes', 'nullable', 'string', 'max:100'],
             'checkin' => ['sometimes', 'date', 'after_or_equal:today'],
             'checkin_time' => ['sometimes', 'date_format:H:i'],
             'checkout' => ['sometimes', 'date', 'after:checkin'],
@@ -39,6 +42,7 @@ class ReservationController
             'guests' => ['sometimes', 'integer', 'min:1', 'max:12'],
             'rooms' => ['sometimes', 'integer', 'min:1', 'max:5'],
         ]));
+        BookingSearchState::store($request, $filters);
         $this->assertGuestCapacity($room, (int) $filters['guests'], (int) $filters['rooms']);
 
         $locks = DB::table('room_selection_locks')
@@ -173,7 +177,7 @@ class ReservationController
         $expiry = $this->selectionExpiry($room, $request->user()->id, $validated);
         $displayRoomNumbers = collect($validated['room_numbers'])
             ->map(fn (int $number): int => $this->displayRoomNumber($number));
-        $nights = Carbon::parse($validated['checkin'])->diffInDays(Carbon::parse($validated['checkout']));
+        $nights = max(1, (int) Carbon::parse($validated['checkin'])->diffInDays(Carbon::parse($validated['checkout'])));
 
         return view('reservations.guest', [
             'room' => $room->load('hotel'),
@@ -193,6 +197,7 @@ class ReservationController
             'checkin_time' => ['sometimes', 'date_format:H:i'],
             'checkout' => ['required', 'date', 'after:checkin'],
             'checkout_time' => ['sometimes', 'date_format:H:i'],
+            'destination' => ['sometimes', 'nullable', 'string', 'max:100'],
             'guests' => ['required', 'integer', 'min:1', 'max:12'],
             'rooms' => ['required', 'integer', 'min:1', 'max:5'],
             'room_numbers' => ['required', 'array', 'min:1', 'max:'.$room->quantity],
@@ -207,7 +212,9 @@ class ReservationController
         $validated = array_replace([
             'checkin_time' => '14:00',
             'checkout_time' => '12:00',
+            'destination' => BookingSearchState::get($request)['destination'] ?? '',
         ], $validated);
+        BookingSearchState::store($request, $validated);
         $this->assertGuestCapacity($room, (int) $validated['guests'], (int) $validated['rooms']);
 
         $numbers = collect($validated['room_numbers'])->map(fn ($number): int => (int) $number)->unique()->sort()->values();
@@ -233,7 +240,7 @@ class ReservationController
                 $request->user()->id,
             );
 
-            $nights = Carbon::parse($validated['checkin'])->diffInDays(Carbon::parse($validated['checkout']));
+            $nights = max(1, (int) Carbon::parse($validated['checkin'])->diffInDays(Carbon::parse($validated['checkout'])));
             $reservation = Reservation::create([
                 'hotel_id' => $room->hotel_id,
                 'room_id' => $room->id,
@@ -424,7 +431,7 @@ class ReservationController
         }
 
         $reservation->load([
-            'hotel:id,name,slug',
+            'hotel:id,name,slug,city,province',
             'room:id,hotel_id,name,description,image,price_per_night',
         ]);
         $reservation->room->setRelation('hotel', $reservation->hotel);
@@ -467,6 +474,7 @@ class ReservationController
             'checkin_time' => ['sometimes', 'date_format:H:i'],
             'checkout' => ['required', 'date', 'after:checkin'],
             'checkout_time' => ['sometimes', 'date_format:H:i'],
+            'destination' => ['sometimes', 'nullable', 'string', 'max:100'],
             'guests' => ['required', 'integer', 'min:1', 'max:12'],
             'rooms' => ['required', 'integer', 'min:1', 'max:5'],
             'room_numbers' => ['required', 'array', 'min:1', 'max:'.$room->quantity],
@@ -475,7 +483,9 @@ class ReservationController
         $validated = array_replace([
             'checkin_time' => '14:00',
             'checkout_time' => '12:00',
+            'destination' => BookingSearchState::get($request)['destination'] ?? '',
         ], $validated);
+        BookingSearchState::store($request, $validated);
         $this->assertGuestCapacity($room, (int) $validated['guests'], (int) $validated['rooms']);
 
         $numbers = collect($validated['room_numbers'])->map(fn ($number): int => (int) $number)->unique()->sort()->values();

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Hotel;
 use App\Models\Room;
+use App\Support\BookingSearchState;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ class HomeController
 {
     public function index(Request $request): View
     {
-        $filters = array_replace([
+        $filters = BookingSearchState::merge($request, [
             'destination' => 'Halmahera',
             'checkin' => now()->toDateString(),
             'checkin_time' => '14:00',
@@ -33,6 +34,7 @@ class HomeController
             'guests' => ['sometimes', 'integer', 'min:1', 'max:8'],
             'rooms' => ['sometimes', 'integer', 'min:1', 'max:5'],
         ]));
+        BookingSearchState::store($request, $filters);
 
         return $this->page($filters, Hotel::query()
             ->select(['id', 'name'])
@@ -96,6 +98,7 @@ class HomeController
             'checkin_time' => '14:00',
             'checkout_time' => '12:00',
         ], $filters);
+        BookingSearchState::store($request, $filters);
 
         $guestCount = (int) $filters['guests'];
         $roomCount = (int) $filters['rooms'];

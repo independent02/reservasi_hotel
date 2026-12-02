@@ -35,6 +35,7 @@
                 <input type="hidden" name="checkin_time" value="{{ $filters['checkin_time'] }}">
                 <input type="hidden" name="checkout" value="{{ $filters['checkout'] }}">
                 <input type="hidden" name="checkout_time" value="{{ $filters['checkout_time'] }}">
+                <input type="hidden" name="destination" value="{{ $filters['destination'] }}">
                 <input type="hidden" name="guests" value="{{ $filters['guests'] }}">
                 <input type="hidden" name="rooms" value="{{ $filters['rooms'] }}">
                 @foreach ($filters['room_numbers'] as $number)
@@ -85,6 +86,7 @@
                         <section class="guest-order-summary">
                             <h2>{{ __('Ringkasan pesanan') }}</h2>
                             <strong>{{ $room->hotel->name }}</strong>
+                            <span>{{ $filters['destination'] ?: $room->hotel->city }} · {{ $room->hotel->province }}</span>
                             <span>{{ $room->name }} · {{ __('Kamar :rooms', ['rooms' => $displayRoomNumbers->join(', ')]) }}</span>
                             <span>{{ \Illuminate\Support\Carbon::parse($filters['checkin'])->format('d M Y') }} {{ $filters['checkin_time'] }} – {{ \Illuminate\Support\Carbon::parse($filters['checkout'])->format('d M Y') }} {{ $filters['checkout_time'] }} ({{ __(':count malam', ['count' => $nights]) }})</span>
                             <span>{{ __(':count tamu', ['count' => $filters['guests']]) }} · {{ __(':count kamar', ['count' => $filters['rooms']]) }}</span>

@@ -587,6 +587,22 @@ if (profileDropdown && profileToggle && profileMenu) {
   });
 }
 
+const addDaysToDate = (value, days) => {
+  if (!value) return "";
+  const date = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return "";
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};
+
+const nightsBetween = (checkin, checkout) => {
+  if (!checkin || !checkout) return 1;
+  const start = Date.parse(`${checkin}T00:00:00Z`);
+  const end = Date.parse(`${checkout}T00:00:00Z`);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return 1;
+  return Math.max(1, Math.round((end - start) / 86400000));
+};
+
 const searchDestination = document.querySelector("[data-search-destination]");
 
 document.querySelectorAll("[data-back-to-top]").forEach((button) => {
@@ -602,6 +618,31 @@ if (searchDestination) {
     if (event.key === "Enter") {
       searchForm.requestSubmit();
     }
+  });
+}
+
+const hotelSearchForm = document.querySelector("[data-hotel-search-form]");
+
+if (hotelSearchForm) {
+  const checkin = hotelSearchForm.querySelector("[data-search-checkin]");
+  const checkout = hotelSearchForm.querySelector("[data-search-checkout]");
+  const searchInputs = hotelSearchForm.querySelectorAll(
+    "[data-search-checkin], [data-search-checkout], [name='checkin_time'], [name='checkout_time'], [data-search-destination]",
+  );
+
+  const updateCheckoutMinimum = () => {
+    const minimum = addDaysToDate(checkin.value, 1);
+    if (!minimum) return;
+    checkout.min = minimum;
+    if (checkout.value && checkout.value < minimum) checkout.value = minimum;
+  };
+
+  updateCheckoutMinimum();
+  searchInputs.forEach((input) => {
+    input.addEventListener("change", () => {
+      updateCheckoutMinimum();
+      hotelSearchForm.requestSubmit();
+    });
   });
 }
 
@@ -640,13 +681,14 @@ if (selection) {
   const progress = countdown.querySelector("[data-countdown-progress]");
   const roomCount = Number(selection.dataset.roomCount);
   const price = Number(selection.dataset.roomPrice);
-  const nights = Number(selection.dataset.nights);
+  let nights = Number(selection.dataset.nights);
   const token = document.querySelector('meta[name="csrf-token"]').content;
   let selected = JSON.parse(selection.dataset.initialRooms);
   let expiry = selection.dataset.selectionExpiry || null;
   let requestPending = false;
   let expired = false;
   let expiryNotified = false;
+  let stayCriteriaDirty = false;
 
   const updateSummary = () => {
     const selectedRooms = rooms.filter((room) => selected.includes(Number(room.dataset.number)));
@@ -664,7 +706,9 @@ if (selection) {
       floorLabels.length ? floorLabels.join(", ") : "-";
     selection.querySelector("[data-summary-total]").textContent =
       `Rp${new Intl.NumberFormat("id-ID").format(price * nights * selectedRooms.length)}`;
-    submitButton.disabled = selectedRooms.length !== roomCount || requestPending || expired;
+    const nightsSummary = selection.querySelector("[data-summary-nights]");
+    nightsSummary.textContent = nightsSummary.dataset.nightsTemplate.replace("__COUNT__", String(nights));
+    submitButton.disabled = selectedRooms.length !== roomCount || requestPending || expired || stayCriteriaDirty;
   };
 
   const renderRooms = () => {
@@ -676,7 +720,7 @@ if (selection) {
       room.classList.add(`is-${status}`);
       room.dataset.status = status;
       room.setAttribute("aria-pressed", String(isSelected));
-      room.disabled = expired || requestPending || (!isSelected && ["occupied", "locked"].includes(status));
+      room.disabled = expired || requestPending || stayCriteriaDirty || (!isSelected && ["occupied", "locked"].includes(status));
       const statusLabels = {
         available: "tersedia",
         selected: "dipilih",
@@ -704,6 +748,39 @@ if (selection) {
     feedback.textContent = message;
     feedback.classList.toggle("is-error", isError);
   };
+
+  const stayDateEditor = selection.querySelector("[data-stay-date-editor]");
+  if (stayDateEditor) {
+    const stayCheckin = stayDateEditor.querySelector("[data-stay-checkin]");
+    const stayCheckout = stayDateEditor.querySelector("[data-stay-checkout]");
+    const stayNotice = stayDateEditor.querySelector("[data-stay-date-notice]");
+    const stayInputs = [
+      stayCheckin,
+      stayCheckout,
+      stayDateEditor.querySelector("[name='checkin_time']"),
+      stayDateEditor.querySelector("[name='checkout_time']"),
+    ];
+
+    const updateStayDateSummary = () => {
+      const minimum = addDaysToDate(stayCheckin.value, 1);
+      if (minimum) {
+        stayCheckout.min = minimum;
+        if (stayCheckout.value && stayCheckout.value < minimum) stayCheckout.value = minimum;
+      }
+
+      nights = nightsBetween(stayCheckin.value, stayCheckout.value);
+      stayCriteriaDirty =
+        stayCheckin.value !== selection.dataset.checkin ||
+        stayCheckout.value !== selection.dataset.checkout ||
+        stayInputs[2].value !== selection.dataset.checkinTime ||
+        stayInputs[3].value !== selection.dataset.checkoutTime;
+      stayNotice.hidden = !stayCriteriaDirty;
+      renderRooms();
+    };
+
+    stayInputs.forEach((input) => input.addEventListener("change", updateStayDateSummary));
+    updateStayDateSummary();
+  }
 
   const updateCountdown = () => {
     if (!expiry) {
@@ -830,9 +907,14 @@ if (selection) {
   });
 
   form.addEventListener("submit", (event) => {
-    if (selected.length !== roomCount || requestPending || expired) {
+    if (selected.length !== roomCount || requestPending || expired || stayCriteriaDirty) {
       event.preventDefault();
-      showMessage("Pilih dan kunci jumlah kamar sesuai pesanan sebelum melanjutkan.", true);
+      showMessage(
+        stayCriteriaDirty
+          ? "Terapkan tanggal terlebih dahulu agar ketersediaan kamar sesuai."
+          : "Pilih dan kunci jumlah kamar sesuai pesanan sebelum melanjutkan.",
+        true,
+      );
     }
   });
 

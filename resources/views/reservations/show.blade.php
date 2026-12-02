@@ -3,7 +3,7 @@
 @section('title', $reservation->status === 'confirmed' ? __('Booking Berhasil') : __('Pembayaran reservasi'))
 @section('eyebrow', $reservation->status === 'confirmed' ? __('Reservasi terkonfirmasi') : __('Pembayaran'))
 @section('heading', $reservation->status === 'confirmed' ? __('Booking Berhasil!') : ($reservation->isMidtrans() ? __('Pembayaran Midtrans') : __('Pembayaran Transfer Bank')))
-@section('intro', $reservation->hotel->name.' · '.$reservation->room->name)
+@section('intro', $reservation->hotel->name.' · '.$reservation->hotel->city.' · '.$reservation->room->name)
 @section('mainClass', 'room-selection-main')
 @section('cardClass', 'payment-card'.($reservation->status === 'confirmed' ? ' payment-card-confirmed' : ' payment-card-pending'))
 @section('bodyClass', 'room-selection-page'.($reservation->payment_status === 'waiting_confirmation' ? ' payment-confirmation-page' : ''))

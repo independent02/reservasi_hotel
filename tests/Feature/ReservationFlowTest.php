@@ -116,16 +116,46 @@ class ReservationFlowTest extends TestCase
     {
         $room = $this->hotel->rooms()->firstOrFail();
         $dates = $this->stayDates();
+        $filters = [
+            ...$dates,
+            'checkin_time' => '15:30',
+            'checkout_time' => '11:15',
+            'destination' => $this->hotel->city,
+            'guests' => 2,
+            'rooms' => 1,
+        ];
+
+        $this->get(route('home'))->assertOk();
+        $this->get(route('hotels.search', [...$filters, 'all_hotels' => 1]))
+            ->assertOk()
+            ->assertSessionHas('booking.search_filters.destination', $this->hotel->city)
+            ->assertSee('checkin_time=15%3A30', false)
+            ->assertSee('checkout_time=11%3A15', false);
+        $this->get(route('rooms.show', ['room' => $room, ...$filters]))
+            ->assertOk()
+            ->assertSee($dates['checkin'])
+            ->assertSee($dates['checkout']);
+        $this->actingAs($this->user)
+            ->get(route('reservations.create', ['room' => $room, ...$filters]))
+            ->assertOk()
+            ->assertSee('data-checkin="'.$dates['checkin'].'"', false)
+            ->assertSee('data-checkout="'.$dates['checkout'].'"', false);
+
         $this->lockRoom($room, $dates);
+        $bookingFilters = [...$filters, 'room_numbers' => ['1']];
+        $this->post(route('reservations.continue-to-guest', $room), $bookingFilters)
+            ->assertRedirect();
+        $this->get(route('reservations.guest', ['room' => $room, ...$bookingFilters]))
+            ->assertOk()
+            ->assertSee($dates['checkin'])
+            ->assertSee($dates['checkout'])
+            ->assertSee('15:30')
+            ->assertSee('11:15')
+            ->assertSee($this->hotel->city);
 
         $this->actingAs($this->user)
             ->post(route('reservations.store', $room), [
-                ...$dates,
-                'checkin_time' => '15:30',
-                'checkout_time' => '11:15',
-                'guests' => 2,
-                'rooms' => 1,
-                'room_numbers' => ['1'],
+                ...$bookingFilters,
                 'guest_name' => 'Ayu Putri',
                 'guest_email' => 'ayu@example.com',
                 'identity_type' => 'ktp',
@@ -138,6 +168,10 @@ class ReservationFlowTest extends TestCase
         $reservation = Reservation::firstOrFail();
         $this->assertSame('15:30', substr($reservation->check_in_time, 0, 5));
         $this->assertSame('11:15', substr($reservation->check_out_time, 0, 5));
+        $this->assertSame($dates['checkin'], $reservation->check_in->toDateString());
+        $this->assertSame($dates['checkout'], $reservation->check_out->toDateString());
+        $nights = max(1, (int) \Illuminate\Support\Carbon::parse($dates['checkin'])->diffInDays($dates['checkout']));
+        $this->assertEquals((float) $room->price_per_night * $nights, (float) $reservation->total_price);
         $this->assertSame('pending', $reservation->payment_status);
         $this->assertSame('pending', $reservation->status);
         $this->assertSame('midtrans', $reservation->payment_gateway);
@@ -150,6 +184,9 @@ class ReservationFlowTest extends TestCase
             ->assertSee('data-alert-type="success"', false)
             ->assertSee('Pembayaran Midtrans')
             ->assertSee('Bayar dengan Midtrans')
+            ->assertSee(\Illuminate\Support\Carbon::parse($dates['checkin'])->format('d M Y'))
+            ->assertSee(\Illuminate\Support\Carbon::parse($dates['checkout'])->format('d M Y'))
+            ->assertSee($this->hotel->city)
             ->assertSee('15:30')
             ->assertSee('11:15')
             ->assertSee('data-snap-checkout', false)
@@ -159,6 +196,32 @@ class ReservationFlowTest extends TestCase
             ->assertSee('app.sandbox.midtrans.com/snap/snap.js')
             ->assertDontSee('payment-upload-form', false)
             ->assertDontSee('Unggah Bukti Pembayaran');
+    }
+
+    public function test_room_selection_prefills_date_time_and_preserves_search_location(): void
+    {
+        $room = $this->hotel->rooms()->firstOrFail();
+        $dates = $this->stayDates();
+
+        $this->actingAs($this->user)
+            ->get(route('reservations.create', [
+                'room' => $room,
+                ...$dates,
+                'checkin_time' => '15:30',
+                'checkout_time' => '11:15',
+                'destination' => $this->hotel->city,
+                'guests' => 2,
+                'rooms' => 1,
+            ]))
+            ->assertOk()
+            ->assertSee('data-checkin="'.$dates['checkin'].'"', false)
+            ->assertSee('data-checkout="'.$dates['checkout'].'"', false)
+            ->assertSee('data-checkin-time="15:30"', false)
+            ->assertSee('data-checkout-time="11:15"', false)
+            ->assertSee('id="stay_checkin" type="date" name="checkin" value="'.$dates['checkin'].'"', false)
+            ->assertSee('id="stay_checkout" type="date" name="checkout" value="'.$dates['checkout'].'"', false)
+            ->assertSee('name="destination" value="'.$this->hotel->city.'"', false)
+            ->assertSee('data-summary-nights', false);
     }
 
     public function test_rusunawa_reservation_rejects_more_than_eight_guests_per_room(): void

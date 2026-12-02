@@ -32,7 +32,7 @@
             <h1 class="display">{{ __('Waktunya') }} <em>{{ __('benar-benar beristirahat.') }}</em></h1>
             <p>{{ __('Hotel pilihan dengan kenyamanan istimewa, harga transparan, dan proses reservasi yang tenang dari awal hingga tiba.') }}</p>
 
-            <form class="search-card card" action="{{ route('hotels.search') }}" method="get">
+            <form class="search-card card" action="{{ route('hotels.search') }}" method="get" data-hotel-search-form>
                 <label class="search-field search-field-location">
                     <span><x-icon name="location" /></span>
                     <div>
@@ -43,7 +43,7 @@
                                 <option value="{{ $destination }}" @selected(old('destination', $filters['destination']) === $destination)>{{ $destination }}</option>
                             @endforeach
                         </select>
-                        <small class="search-hint">{{ __('Pilih lokasi, lalu tekan Enter') }}</small>
+                        <small class="search-hint">{{ __('Pilih lokasi untuk mencari') }}</small>
                     </div>
                 </label>
                 <label class="search-field">
@@ -51,7 +51,7 @@
                     <div>
                         <small>{{ __('Check-in') }}</small>
                         <span class="search-date-time">
-                            <input aria-label="{{ __('Tanggal check-in') }}" type="date" name="checkin" value="{{ old('checkin', $filters['checkin']) }}" min="{{ now()->toDateString() }}" required>
+                            <input aria-label="{{ __('Tanggal check-in') }}" type="date" name="checkin" value="{{ old('checkin', $filters['checkin']) }}" min="{{ now()->toDateString() }}" data-search-checkin required>
                             <input aria-label="{{ __('Jam check-in') }}" type="time" name="checkin_time" value="{{ old('checkin_time', $filters['checkin_time'] ?? '14:00') }}" required>
                         </span>
                     </div>
@@ -61,7 +61,7 @@
                     <div>
                         <small>{{ __('Check-out') }}</small>
                         <span class="search-date-time">
-                            <input aria-label="{{ __('Tanggal check-out') }}" type="date" name="checkout" value="{{ old('checkout', $filters['checkout']) }}" min="{{ now()->addDay()->toDateString() }}" required>
+                            <input aria-label="{{ __('Tanggal check-out') }}" type="date" name="checkout" value="{{ old('checkout', $filters['checkout']) }}" min="{{ \Illuminate\Support\Carbon::parse($filters['checkin'])->addDay()->toDateString() }}" data-search-checkout required>
                             <input aria-label="{{ __('Jam check-out') }}" type="time" name="checkout_time" value="{{ old('checkout_time', $filters['checkout_time'] ?? '12:00') }}" required>
                         </span>
                     </div>
@@ -309,6 +309,7 @@
                             <div><small>{{ __('per malam') }}</small><strong>Rp{{ number_format((float) $room->price_per_night, 0, ',', '.') }}</strong></div>
                             <a class="button primary" href="{{ route('rooms.show', [
                                 'room' => $room,
+                                'destination' => $filters['destination'],
                                 'checkin' => $filters['checkin'],
                                 'checkin_time' => $filters['checkin_time'],
                                 'checkout' => $filters['checkout'],
