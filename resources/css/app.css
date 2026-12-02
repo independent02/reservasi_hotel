@@ -4254,7 +4254,7 @@ html.dark .navbar-preferences-topbar .navbar-theme-toggle:focus-visible {
     transition: opacity 0.24s ease;
   }
 
-  .landing-header nav {
+  .landing-header nav[data-navigation] {
     position: fixed;
     z-index: 9999;
     top: 0;
@@ -4287,7 +4287,7 @@ html.dark .navbar-preferences-topbar .navbar-theme-toggle:focus-visible {
     transition: transform 0.24s ease, visibility 0s linear 0.24s;
   }
 
-  .landing-header nav.open {
+  .landing-header nav[data-navigation].open {
     transform: translateX(0);
     visibility: visible;
     pointer-events: auto;
