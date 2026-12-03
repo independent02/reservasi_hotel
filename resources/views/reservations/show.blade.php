@@ -84,6 +84,7 @@
             data-client-key="{{ $clientKey }}"
             data-message-loading="{{ __('Sedang menyiapkan pembayaran...') }}"
             data-message-success="{{ __('Pembayaran berhasil. Status pesanan akan diperbarui otomatis.') }}"
+            data-message-confirming="{{ __('Pembayaran sedang diverifikasi oleh Midtrans. Status pesanan akan diperbarui otomatis setelah terkonfirmasi.') }}"
             data-message-pending="{{ __('Pembayaran tertunda. Ikuti instruksi di Midtrans untuk menyelesaikannya.') }}"
             data-message-error="{{ __('Pembayaran gagal. Silakan coba lagi.') }}"
             data-message-close="{{ __('Popup pembayaran ditutup. Anda dapat memilih metode pembayaran lagi.') }}"

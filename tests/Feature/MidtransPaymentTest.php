@@ -47,6 +47,8 @@ class MidtransPaymentTest extends TestCase
         $this->assertSame('test-server-key', config('services.midtrans.server_key'));
         $this->assertSame('test-client-key', config('services.midtrans.client_key'));
         $this->assertSame('https://app.sandbox.midtrans.com/snap/snap.js', config('services.midtrans.snap_js_url'));
+        $this->assertSame(3, config('services.midtrans.connect_timeout'));
+        $this->assertSame(8, config('services.midtrans.timeout'));
     }
 
     public function test_owner_can_create_snap_token_and_reuse_it(): void
@@ -284,6 +286,7 @@ class MidtransPaymentTest extends TestCase
             ->assertSee('data-skeleton-layout="detail"', false)
             ->assertSee('data-client-key="test-client-key"', false)
             ->assertSee('Lanjutkan Pembayaran')
+            ->assertSee('data-message-confirming=', false)
             ->assertSee('data-snap-feedback', false)
             ->assertSee('data-alert-type="info"', false)
             ->assertSee('data-snap-feedback-message', false)
@@ -323,6 +326,43 @@ class MidtransPaymentTest extends TestCase
 
         $this->assertNotNull($reservation->fresh()->paid_at);
         $this->assertNotEmpty($reservation->fresh()->voucher_code);
+    }
+
+    public function test_midtrans_status_endpoint_returns_a_retryable_response_for_gateway_errors(): void
+    {
+        $reservation = $this->makeMidtransReservation();
+        $gateway = Mockery::mock(MidtransGateway::class);
+        $gateway->shouldReceive('getTransactionStatus')
+            ->once()
+            ->with($reservation->midtrans_order_id)
+            ->andThrow(new \RuntimeException('Temporary Midtrans network error.'));
+        $this->app->instance(MidtransGateway::class, $gateway);
+
+        $this->actingAs($this->user)
+            ->postJson(route('reservations.payment.status', $reservation))
+            ->assertStatus(502)
+            ->assertJsonPath('message', 'Status pembayaran tidak dapat diperiksa. Coba lagi nanti.');
+    }
+
+    public function test_paid_webhook_status_is_available_without_another_gateway_request(): void
+    {
+        $reservation = $this->makeMidtransReservation();
+        $this->postJson(route('midtrans.notification'), $this->notificationPayload($reservation, [
+            'transaction_status' => 'settlement',
+            'payment_type' => 'gopay',
+        ]))->assertOk()->assertJsonPath('status', 'processed');
+
+        $gateway = Mockery::mock(MidtransGateway::class);
+        $gateway->shouldNotReceive('getTransactionStatus');
+        $this->app->instance(MidtransGateway::class, $gateway);
+
+        $this->actingAs($this->user)
+            ->postJson(route('reservations.payment.status', $reservation))
+            ->assertOk()
+            ->assertJsonPath('payment_status', 'paid')
+            ->assertJsonPath('reservation_status', 'confirmed')
+            ->assertJsonPath('transaction_status', 'settlement')
+            ->assertJsonPath('payment_type', 'gopay');
     }
 
     public function test_midtrans_status_endpoint_is_owner_only(): void

@@ -1254,6 +1254,10 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
     }
   };
 
+  const waitForStatusRetry = (delay) => new Promise((resolve) => {
+    window.setTimeout(resolve, delay);
+  });
+
   const syncStatus = async (callbackResult = null, showFeedback = true) => {
     let response;
     let data;
@@ -1270,12 +1274,12 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
     } catch (error) {
       console.error("Could not synchronize Midtrans payment status.", error);
       if (showFeedback) setFeedback(messages.messageStatusError, "error");
-      return false;
+      return "unavailable";
     }
 
     if (!response.ok) {
       if (showFeedback) setFeedback(data.message || messages.messageStatusError, "error");
-      return false;
+      return "unavailable";
     }
 
     const method = data.payment_type || callbackResult?.payment_type;
@@ -1290,22 +1294,34 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
     if (data.payment_status === "paid" || data.reservation_status === "confirmed") {
       setFeedback(messages.messageSuccess, "success");
       window.location.reload();
-      return true;
+      return "paid";
     }
 
     if (data.payment_status === "pending") {
       if (showFeedback) setFeedback(messages.messagePending, "info");
-      return true;
+      return "pending";
     }
 
     if (data.payment_status === "cancelled") {
       if (showFeedback) setFeedback(messages.messageError, "error");
       window.location.reload();
-      return true;
+      return "cancelled";
     }
 
     if (showFeedback) setFeedback(data.message || messages.messageStatusError, "info");
-    return true;
+    return "pending";
+  };
+
+  const pollStatusAfterSnap = async (callbackResult = null) => {
+    let latestStatus = "unavailable";
+    for (let attempt = 0; attempt < 5; attempt++) {
+      latestStatus = await syncStatus(callbackResult, false);
+      if (latestStatus === "paid" || latestStatus === "cancelled") return latestStatus;
+      if (attempt < 4) await waitForStatusRetry(1500);
+    }
+
+    setFeedback(messages.messageConfirming, "info");
+    return latestStatus;
   };
 
   checkout.querySelectorAll("[data-snap-pay]").forEach((button) => {
@@ -1346,15 +1362,21 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
 
         window.snap.pay(data.token, {
           onSuccess: async (result) => {
-            setFeedback(messages.messageSuccess, "success");
-            await syncStatus(result);
-            setButtonsDisabled(false);
+            setFeedback(messages.messageConfirming, "info");
+            try {
+              await pollStatusAfterSnap(result);
+            } finally {
+              setButtonsDisabled(false);
+            }
           },
           onPending: async (result) => {
             if (result?.payment_type && paymentType) paymentType.textContent = result.payment_type;
             setFeedback(messages.messagePending, "info");
-            await syncStatus(result);
-            setButtonsDisabled(false);
+            try {
+              await pollStatusAfterSnap(result);
+            } finally {
+              setButtonsDisabled(false);
+            }
           },
           onError: (error) => {
             console.error("Midtrans Snap payment failed.", error);
@@ -1399,10 +1421,10 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
     setButtonsDisabled(true);
     setFeedback(messages.messageStatusLoading, "info");
     try {
-      await syncStatus();
+      await pollStatusAfterSnap();
     } catch (error) {
       console.error("Could not synchronize Midtrans payment status.", error);
-      setFeedback(messages.messageStatusError, "error");
+      setFeedback(messages.messageConfirming, "info");
     } finally {
       setButtonsDisabled(false);
     }
@@ -1421,7 +1443,7 @@ document.querySelectorAll("[data-snap-checkout]").forEach((checkout) => {
     );
     setButtonsDisabled(true);
     setFeedback(messages.messageStatusLoading, "info");
-    void syncStatus().finally(() => setButtonsDisabled(false));
+    void pollStatusAfterSnap().finally(() => setButtonsDisabled(false));
   }
 });
 

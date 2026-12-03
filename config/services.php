@@ -14,6 +14,8 @@ return [
         'is_production' => $isProduction,
         'is_sanitized' => filter_var(env('MIDTRANS_IS_SANITIZED', true), FILTER_VALIDATE_BOOLEAN),
         'is_3ds' => filter_var(env('MIDTRANS_IS_3DS', true), FILTER_VALIDATE_BOOLEAN),
+        'connect_timeout' => (int) env('MIDTRANS_CURL_CONNECT_TIMEOUT', 3),
+        'timeout' => (int) env('MIDTRANS_CURL_TIMEOUT', 8),
         'snap_js_url' => $isProduction
             ? 'https://app.midtrans.com/snap/snap.js'
             : 'https://app.sandbox.midtrans.com/snap/snap.js',

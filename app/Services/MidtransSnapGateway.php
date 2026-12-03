@@ -29,5 +29,10 @@ class MidtransSnapGateway implements MidtransGateway
         Config::$isProduction = (bool) config('services.midtrans.is_production');
         Config::$isSanitized = (bool) config('services.midtrans.is_sanitized');
         Config::$is3ds = (bool) config('services.midtrans.is_3ds');
+        Config::$curlOptions = [
+            CURLOPT_CONNECTTIMEOUT => max(1, (int) config('services.midtrans.connect_timeout', 3)),
+            CURLOPT_TIMEOUT => max(1, (int) config('services.midtrans.timeout', 8)),
+            CURLOPT_HTTPHEADER => ['X-Request-Source: Stayvia'],
+        ];
     }
 }

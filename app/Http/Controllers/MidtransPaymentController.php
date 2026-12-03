@@ -152,6 +152,16 @@ class MidtransPaymentController
             abort(422, __('Pembayaran Midtrans tidak tersedia untuk reservasi ini.'));
         }
 
+        if ($reservation->payment_status === 'paid' || $reservation->status === 'confirmed') {
+            return response()->json([
+                'status' => 'confirmed',
+                'payment_status' => $reservation->payment_status,
+                'reservation_status' => $reservation->status,
+                'transaction_status' => $reservation->transaction_status,
+                'payment_type' => $reservation->payment_type,
+            ]);
+        }
+
         if (blank(config('services.midtrans.server_key'))) {
             Log::error('Midtrans server key is not configured for status sync.', [
                 'reservation_id' => $reservation->id,
