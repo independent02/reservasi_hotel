@@ -20,6 +20,17 @@
         </a>
 
         <nav id="landing-navigation" data-navigation aria-label="{{ __('Navigasi utama') }}">
+            <div class="mobile-navigation-header">
+                <button
+                    class="mobile-navigation-close"
+                    data-menu-close
+                    type="button"
+                    aria-label="{{ __('Tutup navigasi') }}"
+                >
+                    <x-icon name="chevron" />
+                </button>
+            </div>
+
             @auth
                 <a class="mobile-profile-card" href="{{ route('profile.edit') }}">
                     <span class="profile-avatar mobile-profile-avatar" aria-hidden="true">{{ $profileInitials }}</span>
@@ -27,7 +38,6 @@
                         <strong>{{ $profileName }}</strong>
                         <small>{{ $profileUser->email }}</small>
                     </span>
-                    <x-icon name="chevron" />
                 </a>
             @endauth
 

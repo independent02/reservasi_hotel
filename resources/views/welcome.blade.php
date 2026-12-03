@@ -305,7 +305,7 @@
                             <span>{{ $filters['checkin'] }} {{ $filters['checkin_time'] }} — {{ $filters['checkout'] }} {{ $filters['checkout_time'] }}</span>
                         </div>
                         <div class="hotel-bottom">
-                            <span><x-icon name="check" size="15" /> {{ __('Tersedia untuk tanggal pilihan') }}</span>
+                            <span><x-icon name="check" size="13" /> {{ __('Tersedia untuk tanggal pilihan') }}</span>
                             <div><small>{{ __('per malam') }}</small><strong>Rp{{ number_format((float) $room->price_per_night, 0, ',', '.') }}</strong></div>
                             <a class="button primary" href="{{ route('rooms.show', [
                                 'room' => $room,

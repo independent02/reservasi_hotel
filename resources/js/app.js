@@ -370,6 +370,7 @@ Alpine.start();
 
 const menuButton = document.querySelector("[data-menu-toggle]");
 const navigation = document.querySelector("[data-navigation]");
+const menuCloseButton = navigation?.querySelector("[data-menu-close]");
 const menuBackdrop = document.querySelector("[data-menu-backdrop]");
 const landingHeader = document.querySelector(".landing-header");
 
@@ -520,7 +521,7 @@ if (menuButton && navigation) {
 
     if (isOpen) {
       window.requestAnimationFrame(() => {
-        navigation.querySelector("a[href]")?.focus({ preventScroll: true });
+        (menuCloseButton || navigation.querySelector("a[href]"))?.focus({ preventScroll: true });
       });
     } else if (restoreFocus) {
       menuButton.focus({ preventScroll: true });
@@ -531,6 +532,8 @@ if (menuButton && navigation) {
     const isOpen = menuButton.getAttribute("aria-expanded") === "true";
     setNavigationOpen(!isOpen);
   });
+
+  menuCloseButton?.addEventListener("click", () => setNavigationOpen(false, true));
 
   navigation.querySelectorAll("a").forEach((link) => {
     link.addEventListener("click", () => {

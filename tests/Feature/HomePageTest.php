@@ -48,6 +48,7 @@ class HomePageTest extends TestCase
             ->assertSee('value="12:00"', false)
             ->assertSee('name="guests"', false)
             ->assertSee('type="hidden" name="rooms" value="1"', false)
+            ->assertSee('data-menu-close', false)
             ->assertSee('<small>Tamu</small>', false)
             ->assertDontSee('aria-label="Jumlah kamar"', false)
             ->assertDontSee('2 kamar</option>', false)

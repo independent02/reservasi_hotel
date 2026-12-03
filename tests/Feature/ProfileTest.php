@@ -42,6 +42,7 @@ class ProfileTest extends TestCase
             ->assertSee('data-profile-toggle', false)
             ->assertSee('data-profile-menu', false)
             ->assertSee('mobile-profile-card', false)
+            ->assertSee('data-menu-close', false)
             ->assertSee(route('reservations.index'), false)
             ->assertSee('data-skeleton-layout="profile"', false);
     }
