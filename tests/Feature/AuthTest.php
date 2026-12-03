@@ -309,6 +309,11 @@ class AuthTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertTrue(Hash::check('new-safe-password-123', $user->fresh()->password));
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Kata sandi berhasil diubah.')
+            ->assertSee('data-alert-type="success"', false);
     }
 
     public function test_signed_in_user_cannot_change_password_for_another_email(): void

@@ -48,6 +48,6 @@ class AccountPasswordController
 
         return redirect()
             ->route('home')
-            ->with('status', 'Kata sandi berhasil diubah.');
+            ->with('status', __('Kata sandi berhasil diubah.'));
     }
 }

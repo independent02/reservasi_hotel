@@ -77,7 +77,7 @@
                     name="phone"
                     type="tel"
                     value="{{ old('phone', $user->phone) }}"
-                    maxlength="32"
+                    maxlength="30"
                     autocomplete="tel"
                     placeholder="{{ __('Contoh: +62 812 3456 7890') }}"
                     aria-invalid="{{ $errors->has('phone') ? 'true' : 'false' }}"

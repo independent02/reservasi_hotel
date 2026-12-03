@@ -104,6 +104,18 @@ class HomePageTest extends TestCase
         ]);
     }
 
+    public function test_home_page_displays_success_status_flash(): void
+    {
+        $this->withSession([
+            'status' => 'Profil berhasil diperbarui.',
+            'alert_type' => 'success',
+        ])
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('Profil berhasil diperbarui.')
+            ->assertSee('data-alert-type="success"', false);
+    }
+
     public function test_guest_options_follow_the_selected_room_capacity(): void
     {
         $this->get(route('hotels.search', [

@@ -3,13 +3,27 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_phone_repair_migration_adds_the_column_when_missing(): void
+    {
+        Schema::table('users', function (Blueprint $table): void {
+            $table->dropColumn('phone');
+        });
+
+        $migration = require database_path('migrations/2026_12_03_000001_repair_missing_phone_column_on_users_table.php');
+        $migration->up();
+
+        $this->assertTrue(Schema::hasColumn('users', 'phone'));
+    }
 
     public function test_guest_cannot_open_or_update_a_profile(): void
     {
@@ -34,9 +48,12 @@ class ProfileTest extends TestCase
             ->get(route('profile.edit'))
             ->assertOk()
             ->assertSee('Profil Saya')
+            ->assertSee('action="'.route('profile.update').'"', false)
+            ->assertSee('name="_method" value="put"', false)
             ->assertSee('name="name"', false)
             ->assertSee('name="email"', false)
             ->assertSee('name="phone"', false)
+            ->assertSee('maxlength="30"', false)
             ->assertSee('name="current_password"', false)
             ->assertSee('name="password_confirmation"', false)
             ->assertSee('data-profile-toggle', false)
@@ -57,7 +74,6 @@ class ProfileTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)
-            ->followingRedirects()
             ->put(route('profile.update'), [
                 'name' => 'Ayu Pertiwi',
                 'email' => '  AYU.PERTIWI@example.com ',
@@ -65,6 +81,11 @@ class ProfileTest extends TestCase
             ]);
 
         $response
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('status', 'Profil berhasil diperbarui.')
+            ->assertSessionHas('alert_type', 'success');
+
+        $this->get(route('home'))
             ->assertOk()
             ->assertSee('Profil berhasil diperbarui.')
             ->assertSee('data-alert-type="success"', false)
@@ -160,10 +181,16 @@ class ProfileTest extends TestCase
                 'password' => 'new-safe-password-123',
                 'password_confirmation' => 'new-safe-password-123',
             ])
-            ->assertRedirect(route('profile.edit'))
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('status', 'Profil berhasil diperbarui.')
             ->assertSessionHasNoErrors();
 
         $this->assertTrue(Hash::check('new-safe-password-123', $user->fresh()->password));
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Profil berhasil diperbarui.')
+            ->assertSee('data-alert-type="success"', false);
     }
 
     public function test_profile_page_uses_english_translations(): void

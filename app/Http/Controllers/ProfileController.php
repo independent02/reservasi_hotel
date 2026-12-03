@@ -34,7 +34,7 @@ class ProfileController
                 'max:255',
                 Rule::unique('users', 'email')->ignore($user->getKey()),
             ],
-            'phone' => ['nullable', 'string', 'max:32', 'regex:/^\+?[0-9][0-9\s().-]{5,30}[0-9]$/'],
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9][0-9\s().-]{5,30}[0-9]$/'],
             'current_password' => ['required_with:password', 'current_password'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed', 'different:current_password'],
         ], [
@@ -44,7 +44,7 @@ class ProfileController
             'email.email' => __('Masukkan alamat email dengan format yang benar.'),
             'email.max' => __('Alamat email terlalu panjang.'),
             'email.unique' => __('Alamat email ini sudah digunakan.'),
-            'phone.max' => __('Nomor telepon maksimal 32 karakter.'),
+            'phone.max' => __('Nomor telepon maksimal 30 karakter.'),
             'phone.regex' => __('Masukkan nomor telepon yang valid.'),
             'current_password.required_with' => __('Masukkan kata sandi saat ini untuk mengganti kata sandi.'),
             'current_password.current_password' => __('Kata sandi saat ini tidak sesuai.'),
@@ -70,7 +70,7 @@ class ProfileController
         $user->save();
 
         return redirect()
-            ->route('profile.edit')
+            ->route('home')
             ->with('status', __('Profil berhasil diperbarui.'))
             ->with('alert_type', 'success');
     }
