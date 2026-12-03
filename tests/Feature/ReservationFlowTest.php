@@ -102,9 +102,21 @@ class ReservationFlowTest extends TestCase
         $this->actingAs($this->user)
             ->get(route('reservations.create', ['room' => $room, ...$dates, 'guests' => 2, 'rooms' => 1]))
             ->assertOk()
+            ->assertSee('class="flow-topbar-action flow-topbar-icon-action"', false)
+            ->assertSee('aria-label="Kembali ke pesanan saya"', false)
+            ->assertSee('title="Kembali ke pesanan saya"', false)
+            ->assertSee(route('reservations.index'))
+            ->assertSee('<svg viewBox="0 0 24 24"', false)
             ->assertSee('data-label="101"', false)
             ->assertSee('data-label="210"', false)
             ->assertSee('data-label="310"', false);
+
+        $this->withSession(['locale' => 'en'])
+            ->actingAs($this->user)
+            ->get(route('reservations.create', ['room' => $room, ...$dates, 'guests' => 2, 'rooms' => 1]))
+            ->assertOk()
+            ->assertSee('aria-label="Back to my orders"', false)
+            ->assertSee('title="Back to my orders"', false);
 
         $this->getJson(route('reservations.availability', ['room' => $room, ...$dates]))
             ->assertOk()

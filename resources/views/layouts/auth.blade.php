@@ -25,7 +25,27 @@
                 @yield('brandName', 'Hotel HAR Official')
             </a>
             <div class="flow-topbar-actions">
-                <a class="flow-topbar-action" href="{{ route('reservations.index') }}">{{ __('Kembali ke pesanan saya') }}</a>
+                @if (request()->routeIs('reservations.create'))
+                    @php
+                        $backToOrdersLabel = app()->getLocale() === 'en'
+                            ? 'Back to my orders'
+                            : 'Kembali ke pesanan saya';
+                    @endphp
+                    <a
+                        class="flow-topbar-action flow-topbar-icon-action"
+                        href="{{ route('reservations.index') }}"
+                        aria-label="{{ $backToOrdersLabel }}"
+                        title="{{ $backToOrdersLabel }}"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" />
+                            <rect x="8" y="3" width="12" height="14" rx="2" />
+                            <path d="M11 7h6m-6 3h6m-6 3h3" />
+                        </svg>
+                    </a>
+                @else
+                    <a class="flow-topbar-action" href="{{ route('reservations.index') }}">{{ __('Kembali ke pesanan saya') }}</a>
+                @endif
                 <x-preferences-controls variant="topbar" />
             </div>
         </header>

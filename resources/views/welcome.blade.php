@@ -219,110 +219,112 @@
                     <h2 class="title">{{ __('Menginap yang terasa tepat') }}</h2>
                 </div>
             </div>
-            @forelse ($hotels as $hotel)
-                @php
-                    $room = $hotel->rooms->sortBy('price_per_night')->first();
-                    $guestRange = match ($hotel->slug) {
-                        'taman-sari-garden-hotel' => __('1–2 tamu'),
-                        'svara-signature-retreat' => __('3–4 tamu'),
-                        'aksara-ubud-resort-spa' => __('5–8 tamu'),
-                        default => null,
-                    };
-                @endphp
-                <article class="hotel-card card">
-                    <img alt="{{ $hotel->name }}" src="{{ asset('assets/'.($room->image ?: $hotel->image)) }}">
-                    <div class="hotel-copy">
-                        <div class="hotel-top">
-                            <div>
-                                <span class="location"><x-icon name="location" size="14" /> {{ $hotel->city }}, {{ $hotel->province }}</span>
-                                <h3>{{ $hotel->name }}</h3>
-                                <p>{{ $room->name }} · {{ __($room->description) }}</p>
-                            </div>
-                            <div
-                                class="hotel-rating"
-                                x-data="{ open: false }"
-                                @mouseenter="open = true"
-                                @mouseleave="open = false"
-                                @keydown.escape.window="open = false"
-                                @click.outside="open = false"
-                            >
-                                <button
-                                    class="hotel-rating-chip"
-                                    type="button"
-                                    @click="open = true"
-                                    :aria-expanded="open.toString()"
-                                    aria-label="Ringkasan ulasan {{ $hotel->name }}"
+            <div class="hotel-results-list">
+                @forelse ($hotels as $hotel)
+                    @php
+                        $room = $hotel->rooms->sortBy('price_per_night')->first();
+                        $guestRange = match ($hotel->slug) {
+                            'taman-sari-garden-hotel' => __('1–2 tamu'),
+                            'svara-signature-retreat' => __('3–4 tamu'),
+                            'aksara-ubud-resort-spa' => __('5–8 tamu'),
+                            default => null,
+                        };
+                    @endphp
+                    <article class="hotel-card card">
+                        <img alt="{{ $hotel->name }}" src="{{ asset('assets/'.($room->image ?: $hotel->image)) }}">
+                        <div class="hotel-copy">
+                            <div class="hotel-top">
+                                <div>
+                                    <span class="location"><x-icon name="location" size="14" /> {{ $hotel->city }}, {{ $hotel->province }}</span>
+                                    <h3>{{ $hotel->name }}</h3>
+                                    <p>{{ $room->name }} · {{ __($room->description) }}</p>
+                                </div>
+                                <div
+                                    class="hotel-rating"
+                                    x-data="{ open: false }"
+                                    @mouseenter="open = true"
+                                    @mouseleave="open = false"
+                                    @keydown.escape.window="open = false"
+                                    @click.outside="open = false"
                                 >
-                                    <span aria-hidden="true">★</span>
-                                    @if ($hotel->reviews_count > 0)
-                                        {{ number_format((float) $hotel->reviews_avg_rating, 1) }}
-                                        · {{ __(':count reviews', ['count' => $hotel->reviews_count]) }}
-                                    @else
-                                        {{ __('Belum ada ulasan') }}
-                                    @endif
-                                </button>
-                                <section class="hotel-rating-popover" x-cloak x-show="open" x-transition>
-                                    @if ($hotel->reviews_count > 0)
-                                        <div class="hotel-rating-summary">
-                                            <strong>{{ number_format((float) $hotel->reviews_avg_rating, 1) }}</strong>
-                                            <span>/ 5</span>
-                                            <div class="hotel-rating-stars" aria-label="Bintang rata-rata">
-                                                @for ($star = 0; $star < 5; $star++)
-                                                    <span aria-hidden="true">★</span>
+                                    <button
+                                        class="hotel-rating-chip"
+                                        type="button"
+                                        @click="open = true"
+                                        :aria-expanded="open.toString()"
+                                        aria-label="Ringkasan ulasan {{ $hotel->name }}"
+                                    >
+                                        <span aria-hidden="true">★</span>
+                                        @if ($hotel->reviews_count > 0)
+                                            {{ number_format((float) $hotel->reviews_avg_rating, 1) }}
+                                            · {{ __(':count reviews', ['count' => $hotel->reviews_count]) }}
+                                        @else
+                                            {{ __('Belum ada ulasan') }}
+                                        @endif
+                                    </button>
+                                    <section class="hotel-rating-popover" x-cloak x-show="open" x-transition>
+                                        @if ($hotel->reviews_count > 0)
+                                            <div class="hotel-rating-summary">
+                                                <strong>{{ number_format((float) $hotel->reviews_avg_rating, 1) }}</strong>
+                                                <span>/ 5</span>
+                                                <div class="hotel-rating-stars" aria-label="Bintang rata-rata">
+                                                    @for ($star = 0; $star < 5; $star++)
+                                                        <span aria-hidden="true">★</span>
+                                                    @endfor
+                                                </div>
+                                                <small>{{ __(':count verified guest reviews', ['count' => $hotel->reviews_count]) }}</small>
+                                            </div>
+                                            <div class="hotel-rating-distribution">
+                                                @for ($star = 5; $star >= 1; $star--)
+                                                    @php
+                                                        $starCount = (int) $hotel->{'rating_'.$star.'_count'};
+                                                        $starPercent = $hotel->reviews_count > 0
+                                                            ? ($starCount / $hotel->reviews_count) * 100
+                                                            : 0;
+                                                    @endphp
+                                                    <div class="hotel-rating-row">
+                                                        <span>{{ $star }} ★</span>
+                                                        <span class="hotel-rating-track"><span style="width: {{ $starPercent }}%"></span></span>
+                                                        <small>{{ $starCount }}</small>
+                                                    </div>
                                                 @endfor
                                             </div>
-                                            <small>{{ __(':count verified guest reviews', ['count' => $hotel->reviews_count]) }}</small>
-                                        </div>
-                                        <div class="hotel-rating-distribution">
-                                            @for ($star = 5; $star >= 1; $star--)
-                                                @php
-                                                    $starCount = (int) $hotel->{'rating_'.$star.'_count'};
-                                                    $starPercent = $hotel->reviews_count > 0
-                                                        ? ($starCount / $hotel->reviews_count) * 100
-                                                        : 0;
-                                                @endphp
-                                                <div class="hotel-rating-row">
-                                                    <span>{{ $star }} ★</span>
-                                                    <span class="hotel-rating-track"><span style="width: {{ $starPercent }}%"></span></span>
-                                                    <small>{{ $starCount }}</small>
-                                                </div>
-                                            @endfor
-                                        </div>
-                                    @else
-                                        <p class="hotel-rating-empty">{{ __('Jadilah tamu pertama yang berbagi pengalaman menginap.') }}</p>
-                                    @endif
-                                    <a href="{{ route('hotels.reviews.show', $hotel->slug) }}">Lihat semua ulasan <span aria-hidden="true">→</span></a>
-                                </section>
+                                        @else
+                                            <p class="hotel-rating-empty">{{ __('Jadilah tamu pertama yang berbagi pengalaman menginap.') }}</p>
+                                        @endif
+                                        <a href="{{ route('hotels.reviews.show', $hotel->slug) }}">Lihat semua ulasan <span aria-hidden="true">→</span></a>
+                                    </section>
+                                </div>
+                            </div>
+                            <div class="amenities">
+                                @if ($guestRange)
+                                    <span>{{ $guestRange }}</span>
+                                @endif
+                                @if (! ($filters['all_hotels'] ?? false) && (int) $filters['rooms'] === 1)
+                                    <span>{{ __(':count kamar', ['count' => $filters['rooms']]) }} · {{ __(':count tamu', ['count' => $filters['guests']]) }}</span>
+                                @endif
+                                <span>{{ $filters['checkin'] }} {{ $filters['checkin_time'] }} — {{ $filters['checkout'] }} {{ $filters['checkout_time'] }}</span>
+                            </div>
+                            <div class="hotel-bottom">
+                                <span><x-icon name="check" size="13" /> {{ __('Tersedia untuk tanggal pilihan') }}</span>
+                                <div><small>{{ __('per malam') }}</small><strong>Rp{{ number_format((float) $room->price_per_night, 0, ',', '.') }}</strong></div>
+                                <a class="button primary" href="{{ route('rooms.show', [
+                                    'room' => $room,
+                                    'destination' => $filters['destination'],
+                                    'checkin' => $filters['checkin'],
+                                    'checkin_time' => $filters['checkin_time'],
+                                    'checkout' => $filters['checkout'],
+                                    'checkout_time' => $filters['checkout_time'],
+                                    'guests' => $filters['guests'],
+                                    'rooms' => $filters['rooms'],
+                                ]) }}">{{ __('Lihat kamar') }}</a>
                             </div>
                         </div>
-                        <div class="amenities">
-                            @if ($guestRange)
-                                <span>{{ $guestRange }}</span>
-                            @endif
-                            @if (! ($filters['all_hotels'] ?? false) && (int) $filters['rooms'] === 1)
-                                <span>{{ __(':count kamar', ['count' => $filters['rooms']]) }} · {{ __(':count tamu', ['count' => $filters['guests']]) }}</span>
-                            @endif
-                            <span>{{ $filters['checkin'] }} {{ $filters['checkin_time'] }} — {{ $filters['checkout'] }} {{ $filters['checkout_time'] }}</span>
-                        </div>
-                        <div class="hotel-bottom">
-                            <span><x-icon name="check" size="13" /> {{ __('Tersedia untuk tanggal pilihan') }}</span>
-                            <div><small>{{ __('per malam') }}</small><strong>Rp{{ number_format((float) $room->price_per_night, 0, ',', '.') }}</strong></div>
-                            <a class="button primary" href="{{ route('rooms.show', [
-                                'room' => $room,
-                                'destination' => $filters['destination'],
-                                'checkin' => $filters['checkin'],
-                                'checkin_time' => $filters['checkin_time'],
-                                'checkout' => $filters['checkout'],
-                                'checkout_time' => $filters['checkout_time'],
-                                'guests' => $filters['guests'],
-                                'rooms' => $filters['rooms'],
-                            ]) }}">{{ __('Lihat kamar') }}</a>
-                        </div>
-                    </div>
-                </article>
-            @empty
-                <p class="empty-state">{{ __('Hotel pilihan untuk kapasitas ini akan segera tersedia. Coba ubah jumlah tamu, kamar, destinasi, atau tanggal pencarian.') }}</p>
-            @endforelse
+                    </article>
+                @empty
+                    <p class="empty-state">{{ __('Hotel pilihan untuk kapasitas ini akan segera tersedia. Coba ubah jumlah tamu, kamar, destinasi, atau tanggal pencarian.') }}</p>
+                @endforelse
+            </div>
             {{ $hotels->links() }}
         </section>
     @endif

@@ -5846,12 +5846,26 @@ html.dark .booking-pagination nav span[aria-current="page"] span {
   scroll-margin-top: 5rem;
 }
 
+.hotel-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .hotel-results-list {
+    gap: 1.5rem;
+  }
+}
+
 .hotel-card {
   display: grid;
   width: 100%;
   min-height: 300px;
   grid-template-columns: 300px minmax(0, 1fr);
   overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
 }
 
 .hotel-card > img {
@@ -6313,6 +6327,16 @@ footer {
   font-weight: 700;
   text-decoration: none;
   transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.flow-topbar-icon-action {
+  width: 2.35rem;
+  padding: 0;
+}
+
+.flow-topbar-icon-action svg {
+  width: 1.15rem;
+  height: 1.15rem;
 }
 
 .flow-topbar-action:hover {
@@ -6916,6 +6940,12 @@ footer {
     font-size: 0.58rem;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .flow-topbar-icon-action {
+    width: 2.1rem;
+    min-height: 2.1rem;
+    max-width: none;
   }
 
   .navbar-preferences-topbar .navbar-locale-icon {

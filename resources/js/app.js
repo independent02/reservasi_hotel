@@ -670,7 +670,11 @@ if (selection) {
   const token = document.querySelector('meta[name="csrf-token"]').content;
   let selected = JSON.parse(selection.dataset.initialRooms);
   let expiry = selection.dataset.selectionExpiry || null;
+  let confirmedSelection = [...selected];
+  let confirmedExpiry = expiry;
   let requestPending = false;
+  let selectionVersion = 0;
+  let selectionSyncRunning = false;
   let expired = false;
   let expiryNotified = false;
   let stayCriteriaDirty = false;
@@ -705,7 +709,7 @@ if (selection) {
       room.classList.add(`is-${status}`);
       room.dataset.status = status;
       room.setAttribute("aria-pressed", String(isSelected));
-      room.disabled = expired || requestPending || stayCriteriaDirty || (!isSelected && ["occupied", "locked"].includes(status));
+      room.disabled = expired || stayCriteriaDirty || (!isSelected && ["occupied", "locked"].includes(status));
       const statusLabels = {
         available: "tersedia",
         selected: "dipilih",
@@ -780,7 +784,7 @@ if (selection) {
     progress.style.setProperty("--countdown-progress", `${Math.min(100, remaining / 600 * 100)}%`);
     countdown.classList.toggle("is-urgent", remaining <= 120);
 
-    if (remaining === 0 && !expiryNotified) {
+    if (remaining === 0 && !expiryNotified && !requestPending) {
       expiryNotified = true;
       expired = true;
       selected = [];
@@ -813,55 +817,94 @@ if (selection) {
     }
   };
 
-  const setSelection = async (nextSelection) => {
-    requestPending = true;
-    submitButton.disabled = true;
-    showMessage("Menyimpan pilihan kamar…");
-    renderRooms();
+  const syncSelection = async () => {
+    if (selectionSyncRunning) return;
+    selectionSyncRunning = true;
 
     try {
-      const response = await fetch(selection.dataset.lockUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json",
-          "X-CSRF-TOKEN": token,
-        },
-        body: JSON.stringify({
-          checkin: selection.dataset.checkin,
-          checkout: selection.dataset.checkout,
-          rooms: roomCount,
-          room_numbers: nextSelection,
-        }),
-      });
-      const result = await response.json();
+      while (requestPending) {
+        const version = selectionVersion;
+        const nextSelection = [...selected];
 
-      if (!response.ok) {
-        throw new Error(result.errors?.room_numbers?.[0] || "Kamar tidak dapat dikunci. Silakan coba lagi.");
+        try {
+          const response = await fetch(selection.dataset.lockUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json",
+              "X-CSRF-TOKEN": token,
+            },
+            body: JSON.stringify({
+              checkin: selection.dataset.checkin,
+              checkout: selection.dataset.checkout,
+              rooms: roomCount,
+              room_numbers: nextSelection,
+            }),
+          });
+          const result = await response.json().catch(() => ({}));
+
+          if (!response.ok) {
+            throw new Error(
+              result.errors?.room_numbers?.[0]
+                || result.message
+                || "Kamar tidak dapat dikunci. Silakan coba lagi.",
+            );
+          }
+
+          if (!Array.isArray(result.room_numbers)) {
+            throw new Error("Respons penguncian kamar tidak valid. Silakan coba lagi.");
+          }
+
+          confirmedSelection = result.room_numbers.map(Number);
+          confirmedExpiry = result.expires_at || null;
+          if (version !== selectionVersion) continue;
+
+          selected = [...confirmedSelection];
+          expiry = confirmedExpiry;
+          selection.dataset.selectionExpiry = expiry || "";
+          expired = false;
+          expiryNotified = false;
+          countdownLabel.textContent = selected.length ? "Kamar dikunci sementara" : "Pilih kamar untuk mengunci 10 menit";
+          requestPending = false;
+          showMessage(selected.length ? "Pilihan tersimpan. Selesaikan pemesanan sebelum waktu habis." : "");
+          renderRooms();
+          updateCountdown();
+        } catch (error) {
+          if (version !== selectionVersion) continue;
+
+          selected = [...confirmedSelection];
+          expiry = confirmedExpiry;
+          selection.dataset.selectionExpiry = expiry || "";
+          countdownLabel.textContent = selected.length ? "Kamar dikunci sementara" : "Pilih kamar untuk mengunci 10 menit";
+          requestPending = false;
+          showMessage(
+            error instanceof TypeError
+              ? "Koneksi gagal. Pilihan kamar sebelumnya dipulihkan; silakan coba lagi."
+              : error.message,
+            true,
+          );
+          renderRooms();
+          updateCountdown();
+        }
       }
-
-      selected = result.room_numbers.map(Number);
-      expiry = result.expires_at;
-      selection.dataset.selectionExpiry = expiry || "";
-      expired = false;
-      expiryNotified = false;
-      countdownLabel.textContent = selected.length ? "Kamar dikunci sementara" : "Pilih kamar untuk mengunci 10 menit";
-      showMessage(selected.length ? "Pilihan tersimpan. Selesaikan pemesanan sebelum waktu habis." : "");
-      renderRooms();
-      updateCountdown();
-    } catch (error) {
-      showMessage(error.message, true);
-      renderRooms();
     } finally {
-      requestPending = false;
-      renderRooms();
+      selectionSyncRunning = false;
     }
+  };
+
+  const setSelection = (nextSelection) => {
+    selected = [...nextSelection];
+    selectionVersion++;
+    requestPending = true;
+    showMessage("Menyimpan pilihan kamar…");
+    renderRooms();
+    void syncSelection();
   };
 
   for (const room of rooms) {
     room.addEventListener("click", () => {
       const number = Number(room.dataset.number);
-      if (requestPending || expired) return;
+      if (expired || stayCriteriaDirty) return;
       if (selected.includes(number)) {
         setSelection(selected.filter((selectedNumber) => selectedNumber !== number));
       } else if (selected.length >= roomCount) {
@@ -911,6 +954,8 @@ if (selection) {
   updateCountdown();
 
   const refreshAvailability = async () => {
+    if (requestPending) return;
+
     try {
       const params = new URLSearchParams({
         checkin: selection.dataset.checkin,
