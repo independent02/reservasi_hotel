@@ -674,7 +674,9 @@ if (selection) {
   let confirmedExpiry = expiry;
   let requestPending = false;
   let selectionVersion = 0;
-  let selectionSyncRunning = false;
+  let selectionSyncPromise = null;
+  let submitWaitPromise = null;
+  let allowSubmitAfterLock = false;
   let expired = false;
   let expiryNotified = false;
   let stayCriteriaDirty = false;
@@ -697,7 +699,7 @@ if (selection) {
       `Rp${new Intl.NumberFormat("id-ID").format(price * nights * selectedRooms.length)}`;
     const nightsSummary = selection.querySelector("[data-summary-nights]");
     nightsSummary.textContent = nightsSummary.dataset.nightsTemplate.replace("__COUNT__", String(nights));
-    submitButton.disabled = selectedRooms.length !== roomCount || requestPending || expired || stayCriteriaDirty;
+    submitButton.disabled = selectedRooms.length !== roomCount || expired || stayCriteriaDirty;
   };
 
   const renderRooms = () => {
@@ -817,11 +819,10 @@ if (selection) {
     }
   };
 
-  const syncSelection = async () => {
-    if (selectionSyncRunning) return;
-    selectionSyncRunning = true;
+  const syncSelection = () => {
+    if (selectionSyncPromise) return selectionSyncPromise;
 
-    try {
+    selectionSyncPromise = (async () => {
       while (requestPending) {
         const version = selectionVersion;
         const nextSelection = [...selected];
@@ -885,19 +886,45 @@ if (selection) {
           );
           renderRooms();
           updateCountdown();
+          return false;
         }
       }
-    } finally {
-      selectionSyncRunning = false;
-    }
+
+      return true;
+    })().catch((error) => {
+      requestPending = false;
+      selected = [...confirmedSelection];
+      expiry = confirmedExpiry;
+      selection.dataset.selectionExpiry = expiry || "";
+      countdownLabel.textContent = selected.length ? "Kamar dikunci sementara" : "Pilih kamar untuk mengunci 10 menit";
+      showMessage(error.message || "Kamar tidak dapat dikunci. Silakan coba lagi.", true);
+      renderRooms();
+      updateCountdown();
+      return false;
+    }).finally(() => {
+      selectionSyncPromise = null;
+    });
+
+    return selectionSyncPromise;
   };
 
   const setSelection = (nextSelection) => {
     selected = [...nextSelection];
     selectionVersion++;
     requestPending = true;
+    if (selected.length === roomCount) {
+      expiry = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+      countdownLabel.textContent = "Kamar dikunci sementara";
+    } else if (selected.length === 0) {
+      expiry = null;
+      countdownLabel.textContent = "Pilih kamar untuk mengunci 10 menit";
+    }
+    selection.dataset.selectionExpiry = expiry || "";
+    expired = false;
+    expiryNotified = false;
     showMessage("Menyimpan pilihan kamar…");
     renderRooms();
+    updateCountdown();
     void syncSelection();
   };
 
@@ -935,15 +962,45 @@ if (selection) {
   });
 
   form.addEventListener("submit", (event) => {
-    if (selected.length !== roomCount || requestPending || expired || stayCriteriaDirty) {
+    if (allowSubmitAfterLock) {
+      allowSubmitAfterLock = false;
+      return;
+    }
+
+    if (selected.length !== roomCount || expired || stayCriteriaDirty) {
       event.preventDefault();
       showMessage(
         stayCriteriaDirty
           ? "Terapkan tanggal terlebih dahulu agar ketersediaan kamar sesuai."
-          : "Pilih dan kunci jumlah kamar sesuai pesanan sebelum melanjutkan.",
+          : "Pilih jumlah kamar sesuai pesanan sebelum melanjutkan.",
         true,
       );
+      return;
     }
+
+    if (!requestPending) return;
+
+    event.preventDefault();
+    if (submitWaitPromise) return;
+
+    showMessage("Menunggu konfirmasi kunci kamar untuk melanjutkan…");
+    submitWaitPromise = (async () => {
+      let lockPromise = selectionSyncPromise;
+      while (lockPromise) {
+        if (!await lockPromise) return;
+        if (!requestPending) break;
+        lockPromise = selectionSyncPromise;
+      }
+
+      if (requestPending || selected.length !== roomCount || expired || stayCriteriaDirty) return;
+
+      allowSubmitAfterLock = true;
+      form.requestSubmit(submitButton);
+    })().catch((error) => {
+      showMessage(error.message || "Kamar tidak dapat dikunci. Silakan coba lagi.", true);
+    }).finally(() => {
+      submitWaitPromise = null;
+    });
   });
 
   const countdownTimer = window.setInterval(() => {
