@@ -626,9 +626,6 @@ const hotelSearchForm = document.querySelector("[data-hotel-search-form]");
 if (hotelSearchForm) {
   const checkin = hotelSearchForm.querySelector("[data-search-checkin]");
   const checkout = hotelSearchForm.querySelector("[data-search-checkout]");
-  const searchInputs = hotelSearchForm.querySelectorAll(
-    "[data-search-checkin], [data-search-checkout], [name='checkin_time'], [name='checkout_time'], [data-search-destination]",
-  );
 
   const updateCheckoutMinimum = () => {
     const minimum = addDaysToDate(checkin.value, 1);
@@ -638,22 +635,7 @@ if (hotelSearchForm) {
   };
 
   updateCheckoutMinimum();
-  searchInputs.forEach((input) => {
-    input.addEventListener("change", () => {
-      updateCheckoutMinimum();
-      hotelSearchForm.requestSubmit();
-    });
-  });
-}
-
-const searchGuests = document.querySelector("[data-search-guests]");
-
-if (searchGuests instanceof HTMLSelectElement) {
-  const searchForm = searchGuests.form;
-
-  if (searchForm) {
-    searchGuests.addEventListener("change", () => searchForm.requestSubmit());
-  }
+  checkin.addEventListener("change", updateCheckoutMinimum);
 }
 
 document.querySelectorAll("[data-favorite]").forEach((button) => {

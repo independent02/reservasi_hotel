@@ -85,7 +85,7 @@
                     </div>
                 </label>
                 <input type="hidden" name="rooms" value="1">
-                <button class="search-submit-hidden" type="submit" tabindex="-1" aria-hidden="true"></button>
+                <button class="button primary" type="submit">{{ __('Cari hotel') }}</button>
             </form>
             @if ($errors->any())
                 <p class="search-error" role="alert">{{ $errors->first() }}</p>
@@ -329,21 +329,40 @@
 
     <footer class="back-to-top-footer" id="masuk">
         <div class="shell footer-inner back-top-footer">
-            <a class="back-top-brand" href="{{ route('home') }}" aria-label="{{ __('Hotel HAR Official, kembali ke beranda') }}">
-                <span class="back-top-brand-mark">
-                    <img src="{{ asset('assets/logo.png') }}" alt="">
-                </span>
-                <span class="back-top-brand-copy">
-                    <strong>Hotel HAR Official</strong>
-                    <small>PT HAR Hotel Indonesia</small>
-                </span>
-            </a>
+            <div class="footer-brand-social">
+                <a class="back-top-brand" href="{{ route('home') }}" aria-label="{{ __('Hotel HAR Official, kembali ke beranda') }}">
+                    <span class="back-top-brand-mark">
+                        <img src="{{ asset('assets/logo.png') }}" alt="">
+                    </span>
+                    <span class="back-top-brand-copy">
+                        <strong>Hotel HAR Official</strong>
+                        <small>PT HAR Hotel Indonesia</small>
+                    </span>
+                </a>
+                <nav class="footer-social-links" aria-label="{{ __('Ikuti kami di media sosial') }}">
+                    <a class="footer-social-link" href="https://www.instagram.com/hotelhar.official/" target="_blank" rel="noopener noreferrer" aria-label="Instagram @hotelhar.official">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <rect x="3.25" y="3.25" width="17.5" height="17.5" rx="5"></rect>
+                            <circle cx="12" cy="12" r="4.1"></circle>
+                            <circle cx="17.55" cy="6.55" r="1" fill="currentColor" stroke="none"></circle>
+                        </svg>
+                        <span class="footer-social-link-copy"><strong>Instagram</strong><small>@hotelhar.official</small></span>
+                    </a>
+                    <a class="footer-social-link" href="https://www.tiktok.com/@hotelhar.official" target="_blank" rel="noopener noreferrer" aria-label="TikTok @hotelhar.official">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M14.2 3h3.1c.4 2.3 1.7 3.6 4 4.2v3.2c-1.6-.1-3-.6-4-1.3v6.8a6 6 0 1 1-6-6h.7v3.3a2.7 2.7 0 1 0 2.2 2.7V3z"></path>
+                        </svg>
+                        <span class="footer-social-link-copy"><strong>TikTok</strong><small>@hotelhar.official</small></span>
+                    </a>
+                </nav>
+            </div>
             <button class="back-top-button" type="button" data-back-to-top>
                 <span>{{ __('Kembali ke atas') }}</span>
                 <span class="back-top-button-icon" aria-hidden="true">
                     <x-icon name="arrow-up" size="17" />
                 </span>
             </button>
+            <p class="footer-copyright">&copy; {{ now()->year }} Hotel HAR Official. {{ __('Hak cipta dilindungi.') }}</p>
         </div>
     </footer>
 </main>
