@@ -50,8 +50,11 @@ class RoomController
                     'longitude',
                     'is_active',
                 ])
-                ->withAvg('reviews', 'rating')
-                ->withCount('reviews')
+                ->withReviewSummary()
+                ->withAvg('verifiedReviews as reviews_avg_cleanliness', 'cleanliness')
+                ->withAvg('verifiedReviews as reviews_avg_comfort', 'comfort')
+                ->withAvg('verifiedReviews as reviews_avg_location', 'location')
+                ->withAvg('verifiedReviews as reviews_avg_service', 'service')
                 ->with([
                     'facilities' => fn ($facilities) => $facilities
                         ->select(['facilities.id', 'facilities.name', 'facilities.description', 'facilities.icon', 'facilities.badge'])

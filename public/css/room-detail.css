@@ -221,15 +221,35 @@ body.room-detail-page .room-detail-card > .auth-success {
 }
 
 .rd-rating-card {
-  padding: 0.35rem 0;
+  padding: 1rem;
   color: var(--rd-ink);
 }
 
+.rd-rating-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 .rd-rating-card h2 {
-  margin: 0 0 0.3rem;
+  margin: 0;
   color: var(--rd-ink);
   font-size: 0.92rem;
   font-weight: 800;
+}
+
+.rd-rating-heading a {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.rd-rating-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: 0.65rem;
 }
 
 .rd-rating-line {
@@ -250,9 +270,7 @@ body.room-detail-page .room-detail-card > .auth-success {
 }
 
 .rd-stars {
-  color: #f4aa2a;
   font-size: 0.7rem;
-  letter-spacing: 0.08em;
 }
 
 .rd-rating-meta p,
@@ -270,6 +288,60 @@ body.room-detail-page .room-detail-card > .auth-success {
   font-size: 0.68rem;
   font-weight: 800;
   text-decoration: none;
+}
+
+.rd-rating-distribution {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.rd-rating-row {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(0, 1fr) 1rem;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--rd-muted);
+  font-size: 0.55rem;
+}
+
+.rd-rating-row small {
+  color: var(--rd-muted);
+  text-align: right;
+}
+
+.rd-rating-track {
+  display: block;
+  height: 0.3rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8eef7;
+}
+
+.rd-rating-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+}
+
+.rd-rating-aspects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+
+.rd-rating-aspects > span {
+  padding: 0.25rem 0.4rem;
+  border: 1px solid #e8eef7;
+  border-radius: 999px;
+  color: var(--rd-muted);
+  font-size: 0.53rem;
+}
+
+.rd-rating-aspects strong {
+  margin-left: 0.18rem;
+  color: var(--rd-ink);
 }
 
 .rd-address-card {
@@ -709,6 +781,18 @@ body.room-detail-page .room-detail-card > .auth-success {
   .rd-rating-card,
   .rd-address-card {
     padding: 0.9rem;
+  }
+
+  .rd-rating-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rd-rating-heading {
+    align-items: flex-start;
+  }
+
+  .rd-rating-heading a {
+    text-align: right;
   }
 
   .rd-address-card {

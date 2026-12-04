@@ -44,13 +44,34 @@
 
         <section class="hotel-review-summary" aria-label="{{ __('Ringkasan penilaian') }}">
             <div class="hotel-review-score-card">
-                <strong>{{ $reviewsCount ? number_format($averageRating, 1) : '—' }}</strong>
-                <span class="review-stars" aria-label="Rata-rata rating {{ number_format($averageRating, 1) }} dari 5">
-                    @for ($star = 1; $star <= 5; $star++)
-                        <span aria-hidden="true">{{ $averageRating >= $star ? '★' : '☆' }}</span>
-                    @endfor
-                </span>
+                <div class="hotel-review-score">
+                    <strong>{{ $reviewsCount ? number_format($averageRating, 1) : '—' }}</strong>
+                    <span>{{ __('dari 5') }}</span>
+                </div>
+                <x-star-rating
+                    class="review-stars"
+                    :rating="$averageRating"
+                    :label="$reviewsCount
+                        ? __('Rata-rata rating :rating dari 5', ['rating' => number_format($averageRating, 1)])
+                        : __('Belum ada ulasan')"
+                />
                 <small>{{ __(':count verified guest reviews', ['count' => number_format($reviewsCount)]) }}</small>
+            </div>
+
+            <div class="hotel-review-distribution" aria-label="{{ __('Rincian rating') }}">
+                @foreach (range(5, 1) as $rating)
+                    @php
+                        $ratingCount = $ratingCounts[$rating];
+                        $ratingPercent = $reviewsCount ? ($ratingCount / $reviewsCount) * 100 : 0;
+                    @endphp
+                    <div class="hotel-review-distribution-row">
+                        <span>{{ $rating }}★</span>
+                        <span class="hotel-review-distribution-track" role="img" aria-label="{{ $ratingCount }} {{ __('ulasan') }}">
+                            <span style="width: {{ $ratingPercent }}%"></span>
+                        </span>
+                        <small>{{ $ratingCount }}</small>
+                    </div>
+                @endforeach
             </div>
 
             <div class="hotel-review-aspects">
@@ -153,11 +174,11 @@
                             <time datetime="{{ $review->created_at->toDateString() }}">{{ $review->created_at->translatedFormat('d M Y') }}</time>
                         </header>
                         <div class="guest-review-rating">
-                            <span class="review-stars" aria-label="{{ $review->rating }} dari 5 bintang">
-                                @for ($star = 1; $star <= 5; $star++)
-                                    <span aria-hidden="true">{{ $star <= $review->rating ? '★' : '☆' }}</span>
-                                @endfor
-                            </span>
+                            <x-star-rating
+                                class="review-stars"
+                                :rating="$review->rating"
+                                :label="__('Rating :rating dari 5', ['rating' => $review->rating])"
+                            />
                             @if ($review->tags)
                                 <span class="guest-review-tags">{{ implode(' · ', $review->tags) }}</span>
                             @endif

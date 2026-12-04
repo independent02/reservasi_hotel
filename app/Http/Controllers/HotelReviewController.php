@@ -29,7 +29,7 @@ class HotelReviewController
         ]);
         $sort = $filters['sort'] ?? 'recent';
 
-        $reviewsQuery = $hotel->reviews()->with(['user', 'reservation.room']);
+        $reviewsQuery = $hotel->verifiedReviews()->with(['user', 'reservation.room']);
         $reviewsQuery->when(isset($filters['rating']), fn (Builder $query) => $query
             ->where('rating', $filters['rating']));
         $reviewsQuery->when(($filters['media'] ?? false), fn (Builder $query) => $query
@@ -44,16 +44,16 @@ class HotelReviewController
             $reviewsQuery->latest();
         }
 
-        $ratingCounts = $hotel->reviews()
+        $ratingCounts = $hotel->verifiedReviews()
             ->select('rating', DB::raw('count(*) as total'))
             ->groupBy('rating')
             ->pluck('total', 'rating');
         $reviewsCount = (int) $ratingCounts->sum();
-        $mediaReviewsCount = $hotel->reviews()->whereNotNull('media')->count();
-        $summary = $hotel->reviews()
+        $mediaReviewsCount = $hotel->verifiedReviews()->whereNotNull('media')->count();
+        $summary = $hotel->verifiedReviews()
             ->selectRaw('AVG(rating) as rating, AVG(cleanliness) as cleanliness, AVG(comfort) as comfort, AVG(location) as location, AVG(service) as service')
             ->first();
-        $gallery = $hotel->reviews()
+        $gallery = $hotel->verifiedReviews()
             ->whereNotNull('media')
             ->latest()
             ->get(['id', 'media'])
@@ -219,7 +219,7 @@ class HotelReviewController
                 ]);
 
                 $hotel = Hotel::query()->findOrFail($lockedReservation->hotel_id);
-                $hotel->update(['rating' => round((float) $hotel->reviews()->avg('rating'), 1)]);
+                $hotel->update(['rating' => round((float) $hotel->verifiedReviews()->avg('rating'), 1)]);
             });
         } catch (Throwable $exception) {
             if ($storedPaths !== []) {

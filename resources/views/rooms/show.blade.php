@@ -12,8 +12,14 @@
 @section('form')
     @php
         $hotel = $room->hotel;
-        $displayRating = $hotel->average_rating ?? ((float) $hotel->rating > 0 ? (float) $hotel->rating : null);
-        $hasRating = $displayRating !== null;
+        $displayRating = $hotel->average_rating;
+        $hasReviews = $hotel->reviews_count > 0;
+        $reviewAspects = [
+            'cleanliness' => __('Kebersihan'),
+            'comfort' => __('Kenyamanan'),
+            'location' => __('Lokasi'),
+            'service' => __('Pelayanan'),
+        ];
         $checkinAt = \Illuminate\Support\Carbon::parse($filters['checkin']);
         $checkoutAt = \Illuminate\Support\Carbon::parse($filters['checkout']);
         $hotelAddress = $hotel->address ?: __('44XX+X59, Mintaragen, Tegal Timur, Tegal City, Central Java 52121');
@@ -76,28 +82,58 @@
         </article>
 
         <div class="rd-summary-row">
-            @if ($hasRating)
-                <section class="rd-rating-card" aria-label="{{ __('Ulasan & rating hotel') }}">
+            <section class="rd-rating-card rd-glass" aria-label="{{ __('Ulasan & rating hotel') }}">
+                <div class="rd-rating-heading">
                     <h2>{{ __('Ulasan & rating hotel') }}</h2>
+                    <a href="{{ route('hotels.reviews.show', $hotel->slug) }}">{{ __('Lihat ulasan hotel') }} <span aria-hidden="true">→</span></a>
+                </div>
+                <div class="rd-rating-summary">
                     <div class="rd-rating-line">
-                        <strong>{{ number_format($displayRating, 1, ',', '.') }}</strong>
+                        <strong>{{ $hasReviews ? number_format($displayRating, 1, ',', '.') : '—' }}</strong>
                         <div class="rd-rating-meta">
-                            <span class="rd-stars" aria-label="Rating {{ number_format($displayRating, 1, ',', '.') }} dari 5">★★★★★</span>
+                            <x-star-rating
+                                class="rd-stars"
+                                :rating="$displayRating ?? 0"
+                                :label="$hasReviews ? __('Rating :rating dari 5', ['rating' => number_format($displayRating, 1, ',', '.')]) : __('Belum ada ulasan')"
+                            />
                             <p>
-                                {{ __('dari 5') }}
-                                @if ($hotel->reviews_count > 0)
-                                    · {{ __(':count ulasan tamu', ['count' => number_format($hotel->reviews_count)]) }}
+                                @if ($hasReviews)
+                                    {{ __('dari 5') }} · {{ __(':count ulasan tamu', ['count' => number_format($hotel->reviews_count)]) }}
                                 @else
-                                    · {{ __('rating hotel') }}
+                                    {{ __('Belum ada ulasan') }}
                                 @endif
                             </p>
                         </div>
                     </div>
-                    @if ($hotel->reviews_count > 0)
-                        <a href="{{ route('hotels.reviews.show', $hotel->slug) }}">{{ __('Lihat ulasan hotel') }} <span aria-hidden="true">→</span></a>
+                    @if ($hasReviews)
+                        <div class="rd-rating-distribution" aria-label="{{ __('Rincian rating') }}">
+                            @for ($star = 5; $star >= 1; $star--)
+                                @php
+                                    $count = (int) $hotel->{'rating_'.$star.'_count'};
+                                    $percent = $hotel->reviews_count > 0 ? ($count / $hotel->reviews_count) * 100 : 0;
+                                @endphp
+                                <div class="rd-rating-row">
+                                    <span>{{ $star }}★</span>
+                                    <span class="rd-rating-track" role="img" aria-label="{{ $count }} {{ __('ulasan') }}"><span style="width: {{ $percent }}%"></span></span>
+                                    <small>{{ $count }}</small>
+                                </div>
+                            @endfor
+                        </div>
                     @endif
-                </section>
-            @endif
+                </div>
+                @if ($hasReviews)
+                    <div class="rd-rating-aspects">
+                        @foreach ($reviewAspects as $field => $label)
+                            @php
+                                $score = $hotel->{'reviews_avg_'.$field};
+                            @endphp
+                            @if ($score !== null)
+                                <span>{{ $label }} <strong>{{ number_format((float) $score, 1, ',', '.') }}</strong></span>
+                            @endif
+                        @endforeach
+                    </div>
+                @endif
+            </section>
 
             <section class="rd-address-card rd-glass">
                 <div>

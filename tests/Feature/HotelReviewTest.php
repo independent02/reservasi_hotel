@@ -55,6 +55,80 @@ class HotelReviewTest extends TestCase
             ->assertSee('Belum ada ulasan untuk filter ini');
     }
 
+    public function test_room_detail_rating_and_icon_back_link_match_verified_reviews(): void
+    {
+        $room = $this->hotel->rooms()->firstOrFail();
+        $roomUrl = route('rooms.show', $room);
+
+        $this->get($roomUrl)
+            ->assertOk()
+            ->assertSee('href="'.route('home').'#koleksi"', false)
+            ->assertSee('aria-label="Kembali ke pilihan kamar"', false)
+            ->assertSee('title="Kembali ke pilihan kamar"', false)
+            ->assertSee('Belum ada ulasan')
+            ->assertDontSee('4,9');
+
+        Review::create([
+            'user_id' => $this->user->id,
+            'hotel_id' => $this->hotel->id,
+            'reservation_id' => $this->reservation->id,
+            'rating' => 5,
+            'cleanliness' => 5,
+            'comfort' => 4,
+            'location' => 5,
+            'service' => 5,
+            'comment' => 'Pengalaman menginap yang menyenangkan.',
+        ]);
+
+        $otherHotel = Hotel::where('id', '!=', $this->hotel->id)->firstOrFail();
+        $otherRoom = $otherHotel->rooms()->firstOrFail();
+        $otherReservation = Reservation::create([
+            'hotel_id' => $otherHotel->id,
+            'room_id' => $otherRoom->id,
+            'user_id' => $this->user->id,
+            'guest_name' => $this->user->name,
+            'guest_email' => $this->user->email,
+            'check_in' => today()->subDays(4),
+            'check_out' => today()->subDays(2),
+            'guest_count' => 2,
+            'room_count' => 1,
+            'total_price' => 100000,
+            'status' => 'confirmed',
+            'payment_status' => 'paid',
+            'voucher_code' => 'OTHER-'.uniqid(),
+        ]);
+        Review::create([
+            'user_id' => $this->user->id,
+            'hotel_id' => $this->hotel->id,
+            'reservation_id' => $otherReservation->id,
+            'rating' => 1,
+            'comment' => 'Ulasan ini tidak sesuai hotel.',
+        ]);
+
+        $this->get($roomUrl)
+            ->assertOk()
+            ->assertSee('5,0')
+            ->assertSee('1 ulasan')
+            ->assertSee('rd-rating-distribution', false);
+
+        $this->get(route('hotels.search', [
+            'destination' => 'Halmahera',
+            'checkin' => today()->addDay()->toDateString(),
+            'checkout' => today()->addDays(2)->toDateString(),
+            'guests' => 8,
+            'rooms' => 1,
+        ]))
+            ->assertOk()
+            ->assertSee('5.0')
+            ->assertSee('1 ulasan');
+
+        $this->get(route('hotels.reviews.show', $this->hotel->slug))
+            ->assertOk()
+            ->assertSee('Pengalaman menginap yang menyenangkan.')
+            ->assertSee($room->name)
+            ->assertSee('hotel-review-distribution', false);
+    }
+
     public function test_review_back_link_uses_search_when_referrer_is_another_review_filter(): void
     {
         $reviewUrl = route('hotels.reviews.show', $this->hotel->slug);

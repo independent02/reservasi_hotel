@@ -254,7 +254,9 @@
                                         :aria-expanded="open.toString()"
                                         aria-label="Ringkasan ulasan {{ $hotel->name }}"
                                     >
-                                        <span aria-hidden="true">★</span>
+                                        <svg class="hotel-rating-chip-star" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="m12 2.5 2.9 5.88 6.49.94-4.7 4.58 1.11 6.46L12 17.31l-5.8 3.05 1.1-6.46-4.69-4.58 6.49-.94L12 2.5Z" />
+                                        </svg>
                                         @if ($hotel->reviews_count > 0)
                                             {{ number_format((float) $hotel->reviews_avg_rating, 1) }}
                                             · {{ __(':count reviews', ['count' => $hotel->reviews_count]) }}
@@ -267,11 +269,11 @@
                                             <div class="hotel-rating-summary">
                                                 <strong>{{ number_format((float) $hotel->reviews_avg_rating, 1) }}</strong>
                                                 <span>/ 5</span>
-                                                <div class="hotel-rating-stars" aria-label="Bintang rata-rata">
-                                                    @for ($star = 0; $star < 5; $star++)
-                                                        <span aria-hidden="true">★</span>
-                                                    @endfor
-                                                </div>
+                                                <x-star-rating
+                                                    class="hotel-rating-stars"
+                                                    :rating="$hotel->reviews_avg_rating"
+                                                    :label="__('Rata-rata rating :rating dari 5', ['rating' => number_format((float) $hotel->reviews_avg_rating, 1)])"
+                                                />
                                                 <small>{{ __(':count verified guest reviews', ['count' => $hotel->reviews_count]) }}</small>
                                             </div>
                                             <div class="hotel-rating-distribution">

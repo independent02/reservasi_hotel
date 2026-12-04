@@ -49,6 +49,24 @@ class Hotel extends Model
         return $this->hasMany(Review::class);
     }
 
+    public function verifiedReviews(): HasMany
+    {
+        return $this->reviews()->whereHas('reservation', function (Builder $reservation): void {
+            $reservation
+                ->whereColumn('reservations.hotel_id', 'reviews.hotel_id')
+                ->where('status', 'confirmed')
+                ->where(function (Builder $checkout): void {
+                    $checkout->whereDate('check_out', '<', today())
+                        ->orWhere(function (Builder $sameDay): void {
+                            $sameDay->whereDate('check_out', today())
+                                ->whereTime('check_out_time', '<=', now()->format('H:i:s'));
+                        });
+                })
+                ->whereHas('room', fn (Builder $room): Builder => $room
+                    ->whereColumn('rooms.hotel_id', 'reservations.hotel_id'));
+        });
+    }
+
     public function facilities(): BelongsToMany
     {
         return $this->belongsToMany(Facility::class, 'facility_hotel')
@@ -65,12 +83,12 @@ class Hotel extends Model
     {
         $average = $this->attributes['reviews_avg_rating'] ?? null;
 
-        if ($average === null && $this->relationLoaded('reviews')) {
-            $average = $this->reviews->avg('rating');
+        if ($average === null && $this->relationLoaded('verifiedReviews')) {
+            $average = $this->verifiedReviews->avg('rating');
         }
 
         if ($average === null) {
-            $average = $this->reviews()->avg('rating');
+            $average = $this->verifiedReviews()->avg('rating');
         }
 
         return $average === null ? null : round((float) $average, 1);
@@ -82,18 +100,20 @@ class Hotel extends Model
             return (int) $this->attributes['reviews_count'];
         }
 
-        return $this->relationLoaded('reviews')
-            ? $this->reviews->count()
-            : $this->reviews()->count();
+        return $this->relationLoaded('verifiedReviews')
+            ? $this->verifiedReviews->count()
+            : $this->verifiedReviews()->count();
     }
 
     public function scopeWithReviewSummary(Builder $query): void
     {
-        $query->withAvg('reviews', 'rating')->withCount('reviews');
+        $query
+            ->withAvg('verifiedReviews as reviews_avg_rating', 'rating')
+            ->withCount(['verifiedReviews as reviews_count']);
 
         foreach (range(1, 5) as $rating) {
             $query->withCount([
-                'reviews as rating_'.$rating.'_count' => fn (Builder $reviews): Builder => $reviews
+                'verifiedReviews as rating_'.$rating.'_count' => fn (Builder $reviews): Builder => $reviews
                     ->where('rating', $rating),
             ]);
         }
